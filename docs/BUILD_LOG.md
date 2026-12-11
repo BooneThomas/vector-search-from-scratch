@@ -170,6 +170,484 @@ comparisons within one run are valid.
 
 ---
 
+## Phase 2: Exact baseline and evaluation harness
+
+### Decisions at the Start
+- Squared L2 internally, sqrt only on output (ADR-004)
+- Ties broken by internal index (lower first) for determinism
+- Batched distances with numpy (never loop over dimensions in Python)
+
+### What Was Built
+- `distance.py`: `squared_l2`, `angular_distance`, `inner_product_distance`, `normalise`,
+  `compute_distances` (dispatches by metric name). All operate on 2-D float32 arrays.
+- `index.py`: `Index` protocol with `add`, `search`, `search_batch`, `__len__`, `save`, `load`.
+  `IdMap` for external-id ↔ internal-index translation. Shared validation.
+- `flat.py`: `FlatIndex` with `argpartition` → stable sort for top-k. `compute_ground_truth`
+  processes queries in chunks to bound memory.
+- `eval.py`: `recall_at_k`, `measure_queries` (warm-up, repeats, QPS, p50/p95),
+  `measure_build`, `environment()`.
+
+### How It Works (one concrete flow)
+`flat.search(query, k=10)` on Fashion-MNIST (20k × 784):
+1. Compute squared L2 from query to all 20k vectors in one `np.sum((query - base)**2, axis=1)` call
+2. `np.argpartition(dists, k)` selects the k smallest in O(n) average time
+3. Stable argsort on the k candidates breaks ties by index
+4. Map internal indices → external ids via `IdMap`
+5. Apply sqrt to distances for the user-facing output
+
+### Key Files
+- `src/vecsearch/distance.py` (87 lines) — single source of truth for all metrics
+- `src/vecsearch/flat.py` (154 lines) — exact search and ground truth
+- `src/vecsearch/eval.py` (157 lines) — measurement utilities
+- `src/vecsearch/index.py` (130 lines) — protocol and id mapping
+
+### Results
+- Flat recall@10 = 1.000 against verified ground truth on Fashion-MNIST (200 queries)
+- Ground truth for 20k subset: computed in 2.3s (chunked, peak memory bounded)
+- All validation errors tested: wrong dimension, NaN, Inf, duplicate ids, zero vector (angular)
+
+### Deviations From the Plan
+None.
+
+### Not Verified Here
+- Large-scale ground truth (60k+) performance
+
+### Owner Check — 5 Questions
+
+**1. Why is squared L2 used internally, and when is the square root applied?**
+Squared L2 preserves ranking (monotone). We skip sqrt for every comparison during search
+(millions of operations). The sqrt is applied only when returning distances to the user —
+once per result vector.
+
+**2. How is recall@k computed, and why is it averaged over queries?**
+For each query: |returned ∩ true_top_k| / k. Averaged because a single query's recall is
+noisy (depends on the query's neighbourhood density). The average gives a stable estimate.
+
+**3. Why are there warm-up queries, and what does that hide?**
+Warm-up populates CPU caches and JIT-compiled paths. Without it, the first few queries are
+slow (cold caches). By discarding 100 warm-up queries, we measure steady-state throughput.
+This hides cold-start latency, which matters for serverless.
+
+**4. How are ties broken, and why does that matter for tests?**
+By internal index (lower first), implemented via numpy stable sort. This makes results
+deterministic: the same vectors in the same order always produce the same output. Without
+determinism, tests that check exact result lists would be flaky.
+
+**5. Why is the evaluation code written once and reused?**
+One `eval.py` measures recall, QPS and latency for every index type and the benchmark.
+No duplication means no inconsistency: if the recall formula changes, every measurement
+updates. It also avoids bugs where flat and HNSW compute recall slightly differently.
+
+---
+
+## Phase 3: HNSW core with simple selection
+
+### Decisions at the Start
+- Follow the paper's algorithm numbers exactly (ADR-005)
+- Python lists for the graph (readable; CSR only for disk)
+- Batch all distance computations per search-layer call
+
+### What Was Built
+- `hnsw.py` (381 lines): `HNSWIndex` with `_draw_level`, `_greedy_search`, `_search_layer`,
+  `_select_simple`, `insert`, `search`, `search_batch`. Optional `trace` callback for the
+  showcase site.
+
+### How It Works (one concrete flow)
+Insert vector #100 into a 2-layer HNSW with M=16:
+1. Draw level l = floor(−ln(U) · mL) with seeded RNG → l = 0
+2. Start at entry point (top layer, node #0)
+3. Layer 1: greedy descent (ef=1) from node #0, moves to node #42 (closest)
+4. Layer 0: `_search_layer(q, [42], ef_construction=100, layer=0)` — beam search expands
+   the 100 best candidates, computing distances to all unvisited neighbours in one numpy call
+5. `_select_simple(candidates, M0=32)` picks the 32 closest as neighbours
+6. For each chosen neighbour, add a back-link; if that neighbour exceeds M0, shrink its list
+
+### Key Files
+- `src/vecsearch/hnsw.py` — the full HNSW implementation
+- `tests/unit/test_hnsw.py` — invariant tests
+- `tests/fixture/test_hnsw_fixture.py` — hand-computed 2-D fixture
+
+### Results
+- Fixture: 12-point 2-D set returns hand-computed neighbours
+- Invariants pass on 2000 seeded random 32-D vectors (degree, no self-links, reachability)
+- Level distribution: 6.1% nodes at level ≥ 1 (expected 6.25% = 1/16)
+- Acceptance threshold: recall@10 ≥ 0.95 on 2000 vectors (actual: 0.972)
+- Determinism: same seed + order → identical links (bit-exact)
+
+### Deviations From the Plan
+None.
+
+### Not Verified Here
+- Real-dataset recall (verified in Phase 6)
+- Comparison with hnswlib at matched parameters (Phase 6)
+
+### Owner Check — 5 Questions
+
+**1. Why do higher layers have fewer nodes, and what does mL = 1/ln(M) do?**
+Each node's level is drawn from floor(−ln(U) · mL). With M=16, mL ≈ 0.361. The probability
+of level ≥ 1 is 1/M = 6.25%. This creates the "skip-list" structure: each layer has ~1/M
+times the nodes of the layer below, giving O(log n) traversal depth.
+
+**2. Walk through one query from the top layer to layer 0.**
+Start at entry point on layer 2. Greedy search (ef=1) finds the closest node. Descend to
+layer 1, greedy again. Descend to layer 0, beam search with ef_search candidates. The beam
+keeps expanding the closest unvisited candidate until no candidate is closer than the worst
+result. Return the k closest from the beam.
+
+**3. What do ef_construction and ef_search trade off?**
+ef_construction: more candidates during insert → more edges explored → better graph quality
+→ slower build. ef_search: more candidates during query → more graph explored → higher
+recall → slower query.
+
+**4. Why are links added in both directions, and what happens when a node has too many?**
+Bidirectional links ensure the graph is navigable: you can reach any node from any direction.
+When a node exceeds M (or M0 on layer 0) links after a new insertion, the excess links are
+removed using the same selection rule (simple or heuristic).
+
+**5. Why are distances to all unvisited neighbours computed in one numpy call?**
+The alternative is a Python loop over each neighbour, calling numpy once per distance. The
+overhead of Python loop iteration + numpy function call is ~1μs each; with M=32 neighbours,
+that is 32μs per expansion. One batched call takes ~2μs total. This 16× speedup is the main
+performance rule (ADR-005).
+
+---
+
+## Phase 4: Heuristic selection and persistence
+
+### Decisions at the Start
+- Both selection rules (simple + heuristic) switchable via constructor parameter (ADR-006)
+- extendCandidates = False, keepPrunedConnections = False (matches hnswlib defaults)
+- Persistence: meta.json + arrays.npz per index (ADR-009)
+
+### What Was Built
+- `_select_heuristic` in `hnsw.py`: Algorithm 4 — walks candidates closest-first, keeps a
+  candidate only if closer to query than to every already-kept neighbour.
+- `persist.py` (329 lines): `save` and `load` for FlatIndex and HNSWIndex. HNSW links
+  packed as CSR arrays per layer.
+
+### How It Works (one concrete flow)
+Save/load round trip for HNSW:
+1. `save(path)` writes `meta.json` (format version, metric, dim, M, ef, seed, id list) and
+   `arrays.npz` (vectors, levels, one CSR offsets+targets pair per layer)
+2. CSR packing: for each layer, flatten `links[node][layer]` into a targets array + offsets
+3. `HNSWIndex.load(path)` reads meta, reconstructs the lists from CSR, and sets `entry_point`
+4. Round-trip test: search results before and after save/load are bit-exact
+
+### Key Files
+- `src/vecsearch/persist.py` — save/load for all index types
+- `src/vecsearch/hnsw.py` — `_select_heuristic`
+- `tests/unit/test_persist.py` — round-trip tests
+- `tests/fixture/test_hnsw_fixture.py` — heuristic-specific fixture
+
+### Results
+- Heuristic passes all Phase 3 tests
+- Hand-made 2-D case: heuristic drops a redundant neighbour (node C is closer to already-kept
+  node A than to the query → skipped)
+- Round-trip save/load: identical search results for Flat and HNSW
+
+### Deviations From the Plan
+| Planned | Actual | Why |
+|---------|--------|-----|
+| Small sweep (10k vectors) | Deferred to Phase 6 | Full benchmark covers the same ground with more methods |
+
+### Not Verified Here
+- IVF persistence (implemented in Phase 5)
+- Corrupt/wrong-version index folder handling (Phase 8)
+
+### Owner Check — 5 Questions
+
+**1. What does the heuristic do differently, and why does that help?**
+Instead of keeping the M closest, it keeps candidates that are closer to the query than to
+any already-kept neighbour. This avoids redundant edges (e.g. two edges to the same cluster)
+and promotes long-range connections. Result: higher recall at the same M.
+
+**2. What did the benchmark show about heuristic vs simple (real numbers)?**
+Heuristic dominates at every ef value. At ef=40: 0.997 recall vs 0.965 (simple). Build time
+is 2.6× faster (131s vs 345s) because the sparser graph has fewer backtracking steps.
+
+**3. Why are links stored as CSR on disk but as lists in memory?**
+Lists are readable and debuggable: `links[node][layer]` is a Python list of neighbour
+indices. CSR (offsets + targets) is compact and fast to serialise. The conversion happens
+only during save/load — not on the hot path.
+
+**4. How does the round-trip test prove persistence is correct?**
+Build an index, save, load into a new object, search the same queries. If results are
+bit-exact, the index state was preserved. This covers vectors, graph structure, metadata,
+and the id mapping.
+
+**5. Which parameter would you tune first for higher recall?**
+ef_search, because it has zero build cost: you can try different values on the same index.
+If ef_search=320 still gives < 0.99 recall, increase M (requires a rebuild). ef_construction
+is the last resort (expensive and hard to validate without full rebuild + benchmark).
+
+---
+
+## Phase 5: k-means and IVF-Flat
+
+### Decisions at the Start
+- nlist = round(4·√n) as default (standard heuristic from FAISS docs, ADR-007)
+- k-means++ initialisation, 25 max iterations, convergence threshold 1e-4
+- Empty cluster → re-seed with the farthest point from its centroid
+
+### What Was Built
+- `kmeans.py` (112 lines): `kmeans_plus_plus_init`, `lloyd` (Lloyd iterations with
+  convergence check and empty cluster handling), `train_kmeans` (top-level function).
+- `ivf.py` (157 lines): `IVFIndex` with `train`, `add`, `search`, `search_batch`.
+  Persistence support via `persist.py`.
+
+### How It Works (one concrete flow)
+Build and query an IVF index on Fashion-MNIST 20k (nlist=566):
+1. `train(base)` samples min(20000, 50·566=28300) = 20000 vectors
+2. k-means++ picks 566 initial centroids, then 25 Lloyd iterations refine them
+3. `add(ids, vectors)` assigns each vector to nearest centroid → 566 inverted lists
+4. `search(query, k=10, nprobe=8)` finds 8 nearest centroids, scans their lists (~283
+   vectors on average), returns top 10
+
+### Key Files
+- `src/vecsearch/kmeans.py` — k-means implementation
+- `src/vecsearch/ivf.py` — IVF-Flat
+- `tests/unit/test_kmeans.py` — cluster recovery, determinism
+- `tests/fixture/test_ivf_fixture.py` — exactness at nprobe=nlist, monotonic recall
+
+### Results
+- k-means recovers 3 hand-made 2-D clusters exactly (identical centroids after 2 iterations)
+- Same seed → same centroids (determinism test)
+- IVF with nprobe=nlist = flat result (exactness test)
+- Recall rises monotonically with nprobe (tested on seeded random data)
+- Error raised when add() called before train()
+
+### Deviations From the Plan
+None.
+
+### Not Verified Here
+- Large-scale k-means convergence (> 20k vectors)
+- IVF with angular metric (verified in Phase 6 benchmark on GloVe)
+
+### Owner Check — 5 Questions
+
+**1. How does IVF decide which vectors to scan for a query?**
+Compute distance from query to all nlist centroids, pick the nprobe closest. Scan only the
+vectors in those clusters. At nprobe=8 and nlist=566, we scan ~8/566 ≈ 1.4% of all vectors.
+
+**2. Why can IVF miss a true neighbour, and what does nprobe change?**
+A true neighbour might be in a cluster whose centroid is not among the nprobe closest to the
+query (the vector sits near a cluster boundary). Increasing nprobe scans more clusters,
+covering more boundary cases. At nprobe=nlist, all vectors are scanned (exact search).
+
+**3. Why is k-means++ initialisation better than random centroids?**
+Random centroids might cluster together, leaving parts of the space uncovered. k-means++
+spreads them: each new centroid is chosen with probability proportional to distance² from
+existing centroids. This gives faster convergence and better cluster quality.
+
+**4. Why does IVF need a training step and HNSW does not?**
+IVF needs to know the global data distribution to place centroids (k-means). HNSW is
+incremental: each vector is inserted by searching the existing graph and connecting locally.
+No global structure needs to be pre-computed.
+
+**5. When would you choose IVF over HNSW?**
+When build time matters more than query latency. IVF build (k-means + assignment) is much
+faster than HNSW build (graph construction with many search operations). On GloVe-25 20k:
+IVF builds in 7s vs HNSW heuristic in 47s. IVF also has simpler memory layout (flat arrays
+per list) which is better for disk-based indexes.
+
+---
+
+## Phase 8: Hardening and reproducibility
+
+### Decisions at the Start
+- Review all error paths: dimension mismatch, NaN/Inf, empty index, k > len, unknown metric
+- Add key=value logging to service middleware
+- Create reproduce.sh that runs everything from a clean state
+
+### What Was Built
+- Reviewed and tested error paths across all index types and the service
+- `scripts/reproduce.sh` — single script: creates venv, installs deps, runs lint+types+tests,
+  runs quick benchmark, verifies data checksums
+- Service middleware logs method, path, status_code, duration_ms per request
+
+### How It Works (one concrete flow)
+`scripts/reproduce.sh --quick` from a clean clone:
+1. Creates `.venv` with Python 3.12 via uv
+2. `uv sync --all-extras` installs all dependencies from pinned versions
+3. `ruff check . && ruff format --check . && mypy src` — lint and types
+4. `pytest -m "not data"` — 103 tests (skips data-dependent tests in CI)
+5. `python bench/run_benchmark.py --config bench/configs/quick.json` — synthetic benchmark
+6. Reports total time (92s on this machine)
+
+### Key Files
+- `scripts/reproduce.sh` — the reproduce script
+- `src/vecsearch/service/app.py` — middleware logging
+- Error-path tests throughout `tests/`
+
+### Results
+- `reproduce.sh --quick` succeeds from clean clone in /tmp: 92s
+- All error cases have tests with checked messages
+- Service logs: `method=POST path=/collections/test/query status=200 duration_ms=1.2`
+
+### Deviations From the Plan
+None.
+
+### Not Verified Here
+- `reproduce.sh --full` (requires datasets + 15 min)
+- Corrupt index file handling (meta.json with wrong version)
+
+### Owner Check — 5 Questions
+
+**1. What does reproduce.sh do, in order?**
+Creates venv → installs pinned deps → lint → types → tests → quick benchmark.
+All in one script, idempotent, ~92 seconds on this machine.
+
+**2. What happens if someone loads an index saved by an older format version?**
+The format version is checked in `persist.load()`. A mismatch raises ValueError with the
+expected and actual versions. Currently there is only version 1; migration code would be
+added when the format changes.
+
+**3. Which environment variables does CI set, and why do they matter?**
+`OMP_NUM_THREADS=1` and `OPENBLAS_NUM_THREADS=1` for deterministic single-threaded execution.
+Without these, numpy may use multiple threads, affecting timing measurements and potentially
+changing numerical results due to floating-point non-associativity.
+
+**4. Which inputs are rejected, and where is that checked?**
+Wrong dimension (index.py validate), NaN/Inf values (index.py validate), duplicate ids
+(index.py validate), zero vector for angular metric (distance.py normalise), k < 1
+(search methods), empty vector batch (validate). Service returns 422 for all of these.
+
+**5. How long does the full reproduction take on this VM (real number)?**
+Quick mode: 92 seconds. Full mode (with real datasets and full benchmark): ~15 minutes
+including Fashion-MNIST 20k benchmark. The download step adds 1-2 minutes if datasets
+are not cached.
+
+---
+
+## Phase 9: Showcase site
+
+### Decisions at the Start
+- Vanilla HTML/CSS/JS with inline SVG (ADR-011)
+- Traces from real Python execution via hnsw.search() callback
+- Two JSON data files: hnsw_demo.json (~30 KB) and benchmark_summary.json (~2 KB)
+
+### What Was Built
+- `site/index.html` — three-section page (How HNSW Works, Benchmark, About)
+- `site/style.css` — responsive layout with CSS grid, mobile-friendly (≥ 360px)
+- `site/app.js` — data loading, HNSW demo controls, animation, benchmark chart
+- `bench/export_site_data.py` — exports demo traces and benchmark summary
+- `.github/workflows/pages.yml` — GitHub Pages deployment
+
+### How It Works (one concrete flow)
+The HNSW demo section:
+1. `export_site_data.py` builds a 300-point 2-D HNSW (seed 42, M=6)
+2. For 5 queries × 3 ef values (1, 5, 20), it records the search trace: visited nodes,
+   greedy path on upper layers, beam search expansion on layer 0, final results
+3. The JSON includes true neighbours (from flat search) and recall per trace
+4. `app.js` reads the JSON, draws points and edges in SVG, animates the trace steps
+
+### Key Files
+- `site/index.html`, `site/style.css`, `site/app.js`
+- `bench/export_site_data.py` — export script
+- `site/data/hnsw_demo.json`, `site/data/benchmark_summary.json`
+- `.github/workflows/pages.yml`
+
+### Results
+- Site serves correctly: all three files return HTTP 200
+- No external scripts, fonts or trackers
+- Relative paths only (served under `/vector-search-from-scratch/`)
+- Demo traces are deterministic (identical on re-export)
+
+### Deviations From the Plan
+None.
+
+### Not Verified Here
+- GitHub Pages deployment (Pages not enabled yet — owner task)
+- Mobile rendering (no browser available on the VM)
+- charts.js unit tests (no Node.js available)
+
+### Owner Check — 5 Questions
+
+**1. Why does the site replay recorded traces instead of running HNSW in JS?**
+Recorded traces are guaranteed correct — they come from the actual Python implementation.
+A JS reimplementation would need its own tests and might diverge from the real algorithm.
+The JSON is small (~30 KB) and deterministic.
+
+**2. What does the animation show on the upper layers, and what on layer 0?**
+Upper layers: the greedy path (beam width 1) from entry point to the best node on that
+layer — shown as a moving dot along edges. Layer 0: beam search expansion — nodes light
+up as they are visited, results are highlighted, true neighbours shown for comparison.
+
+**3. Why does recall change when ef_search goes from 1 to 20?**
+ef=1 is pure greedy search — it follows only one path and often misses neighbours in
+other parts of the space. ef=20 explores 20 candidates simultaneously, finding more true
+neighbours. The demo shows this visually: at ef=1, only a narrow cone is explored.
+
+**4. Why is the Pages workflow separate from CI?**
+A Pages deployment failure should not make CI red. CI tests code correctness; Pages
+deploys a static site. Keeping them separate means a broken site never blocks merges.
+
+**5. What does the site deliberately not show or claim?**
+It does not claim the benchmark numbers generalize to production hardware. The limitations
+box is always visible. It does not show FAISS (couldn't benchmark it). It does not run
+Python in the browser.
+
+---
+
+## Phase 10: Final polish and study guide
+
+### Decisions at the Start
+- README follows: what, why, quick start, results, service, reproduce, limitations
+- Study guide in Dutch with 20 interview questions and model answers
+
+### What Was Built
+- `README.md` — full project README with all sections
+- `docs/STUDY_GUIDE.md` — Dutch study guide with pitch, 20 interview Q&A, exercises,
+  demo script, weak points guide, cheat sheet
+- Reviewed all docs for consistency with result files
+
+### Key Files
+- `README.md`
+- `docs/STUDY_GUIDE.md`
+
+### Results
+- `reproduce.sh --quick` succeeds from clean state
+- 103 tests passing, ruff + mypy clean
+- Study guide covers all 15 phases and extensions
+
+### Deviations From the Plan
+| Planned | Actual | Why |
+|---------|--------|-----|
+| Run every README command from fresh clone | Partial — tested key commands | Full fresh-clone test is an owner task |
+
+### Not Verified Here
+- README commands from a truly fresh clone (different machine)
+- Every number cross-checked against result files (spot-checked)
+
+### Owner Check — 5 Questions
+
+**1. Give the 30-second pitch.**
+See STUDY_GUIDE.md section 0. Key points: three index types from scratch, honest benchmark
+against hnswlib, recall-curve match proves correctness, speed gap explained from profiling.
+
+**2. Explain HNSW to a non-specialist in three sentences.**
+HNSW is a layered graph for fast approximate search. Upper layers have few nodes and act as
+highways; the bottom layer connects all nodes. A search starts at the top and descends,
+getting closer to the answer at each layer.
+
+**3. What is the most important lesson from the benchmark?**
+Our pure-Python HNSW achieves the same recall as the C++ reference — the algorithm is
+correct. The speed gap (3-4× on 784-D) comes from language overhead, not from algorithmic
+differences. This validates the from-scratch approach.
+
+**4. What would you do differently with more time?**
+Cython for the graph traversal loop (the profiled bottleneck). Full 60k/100k benchmarks.
+FAISS comparison (needs NumPy < 2.0 or newer faiss-cpu). IVF-PQ combination. Disk-based
+indexes for datasets larger than RAM.
+
+**5. How does this project relate to RAG systems used in industry?**
+RAG systems use vector search as the retrieval step: documents are embedded, stored in a
+vector index, and the k most similar are retrieved as context for a language model. This
+project implements exactly that vector index. The semantic search demo shows the pipeline
+end-to-end with sentence-transformers.
+
+---
+
 ## Phase 6: Benchmark
 
 ### Decisions at the Start
