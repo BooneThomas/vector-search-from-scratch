@@ -580,3 +580,96 @@ negligible.
 **5. Can this run without an internet connection?**
 Only after the first run. The model is cached in `~/.cache/huggingface/`. After that,
 the demo runs fully offline.
+
+---
+
+## Phase X4: Tombstone deletes
+
+### Decisions at the Start
+- Use tombstone (mark + filter) rather than physical delete (ADR-015)
+- Add `_deleted` set to both FlatIndex and HNSWIndex
+- Graph links remain intact for deleted HNSW nodes (preserves connectivity)
+
+### What Was Built
+- `delete()` method on FlatIndex and HNSWIndex
+- Modified `search()` on both: Flat sets deleted distances to inf; HNSW filters results
+- `n_total` property (all vectors including deleted), `n_deleted` on HNSW
+- 8 fixture tests (delete reduces len, deleted not in results, idempotent, graph preserved, recall)
+- Benchmark: recall at 0-80% deletion on 2000 vectors
+
+### How It Works (one concrete flow)
+1. `idx.delete([5, 10, 15])` — adds internal indices to `_deleted` set
+2. `idx.search(query, k=10)` — HNSW traverses full graph including deleted nodes
+   (they serve as waypoints), but final `results` list filters them out
+3. If `ef` is not large enough to find `k` live results, fewer results are returned
+
+### Key Files
+- `src/vecsearch/hnsw.py` — `delete()`, `_deleted`, `n_deleted`, modified `search()`
+- `src/vecsearch/flat.py` — `delete()`, `_deleted`, modified `search()`
+- `tests/fixture/test_deletes_fixture.py` — 8 tests
+- `bench/bench_deletes.py` — benchmark
+- `bench/results/deletes/results.json` — results
+- `docs/decisions/ADR-015-tombstone-deletes.md`
+
+### Results
+
+| Delete % | Live | Recall@10 |
+|----------|------|-----------|
+| 0% | 2000 | 0.968 |
+| 10% | 1800 | 0.966 |
+| 30% | 1400 | 0.958 |
+| 50% | 1000 | 0.946 |
+| 70% | 600 | 0.922 |
+| 80% | 400 | 0.765 |
+
+Key insight: recall degrades gracefully up to ~70% deletion (< 5% recall loss).
+At 80% there is a sharp cliff as most graph paths go through tombstones.
+
+### Deviations From the Plan
+None — plan specified "tombstones in HNSW; effect on recall after many deletes, measured."
+
+### Problems Met and Solutions
+None.
+
+### Not Verified Here
+- Tombstone persistence (tombstones are lost on save/load)
+- Compaction (rebuilding the index to remove tombstones)
+- Interaction with filtered search
+- Service API integration (`DELETE /collections/{name}/vectors/{id}`)
+
+### Found and NOT Removed
+(none)
+
+### How to Run / Test
+```bash
+uv run pytest tests/fixture/test_deletes_fixture.py -v
+uv run python -I bench/bench_deletes.py
+```
+
+### Owner Check — 5 Questions
+
+**1. Why do tombstones preserve recall so well up to 70%?**
+Deleted nodes still participate as waypoints in graph traversal. The search path through
+them continues to function — only the final result filtering removes them. The graph's
+small-world property is maintained because links are intact.
+
+**2. Why does recall cliff at 80%?**
+At 80% deletion, only 400 of 2000 nodes are live. Most ef candidates found during beam
+search are tombstoned. With ef=40, the search may only find ~8 live results out of 40
+candidates, missing true neighbours that require deeper exploration.
+
+**3. How would you fix the cliff?**
+(a) Increase ef_search proportionally to the tombstone ratio. (b) Trigger compaction
+when the tombstone ratio exceeds 50%. (c) Use a smarter search that expands ef
+dynamically until k live results are found.
+
+**4. Why not physically delete and reconnect?**
+Reconnecting HNSW neighbours after deletion is expensive and complex: you need to find
+replacement edges that maintain the small-world property. Tombstones are O(1) and
+preserve correctness. In practice, batch compaction is cheaper than incremental
+reconnection.
+
+**5. How much memory do tombstones waste?**
+Each tombstoned vector still uses D×4 bytes for the vector + link storage. At 50%
+deletion, half the index memory is wasted. The tombstone set itself is negligible
+(one int per deleted vector). Compaction would halve the memory usage.

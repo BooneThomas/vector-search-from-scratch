@@ -26,6 +26,7 @@ class FlatIndex:
         self.metric: Metric = validate_metric(metric)
         self._vectors: np.ndarray = np.empty((0, dim), dtype=np.float32)
         self._id_map = IdMap()
+        self._deleted: set[int] = set()
 
     def add(self, ids: Sequence[str | int], vectors: np.ndarray) -> None:
         """Add vectors with external ids."""
@@ -45,6 +46,9 @@ class FlatIndex:
 
         query = validate_query(query, self.dim, self.metric)
         dists = compute_distances(query, self._vectors, self.metric)[0]  # (n_base,)
+
+        if self._deleted:
+            dists[list(self._deleted)] = np.inf
 
         # Stable argsort: ties broken by index (lower first)
         top_idx = np.argsort(dists, kind="stable")[:k]
@@ -67,7 +71,22 @@ class FlatIndex:
             all_dists.append(dists)
         return all_ids, np.array(all_dists)
 
+    def delete(self, ids: Sequence[str | int]) -> int:
+        """Mark vectors as deleted (tombstone). Returns count of newly deleted."""
+        count = 0
+        for eid in ids:
+            internal = self._id_map.to_internal([eid])
+            idx = internal[0]
+            if idx not in self._deleted:
+                self._deleted.add(idx)
+                count += 1
+        return count
+
     def __len__(self) -> int:
+        return len(self._id_map) - len(self._deleted)
+
+    @property
+    def n_total(self) -> int:
         return len(self._id_map)
 
     def save(self, path: Path) -> None:

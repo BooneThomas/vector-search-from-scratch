@@ -71,6 +71,7 @@ class HNSWIndex:
         self.links: list[list[list[int]]] = []  # links[node][layer] = [neighbours]
         self.entry_point: int = -1
         self.max_level: int = -1
+        self._deleted: set[int] = set()  # tombstoned internal indices
 
     def _draw_level(self) -> int:
         """Algorithm 1, step 1: random level l = floor(-ln(U) * mL)."""
@@ -317,8 +318,9 @@ class HNSWIndex:
                 }
             )
 
-        # Return the k closest
-        top_k = results[:k]
+        # Return the k closest, excluding tombstoned nodes
+        live = [(d, node) for d, node in results if node not in self._deleted]
+        top_k = live[:k]
         ids = self._id_map.to_external([node for _, node in top_k])
         dists = np.array([d for d, _ in top_k], dtype=np.float32)
         if self.metric == "l2":
@@ -343,7 +345,26 @@ class HNSWIndex:
             all_dists.append(r_dists)
         return all_ids, np.array(all_dists)
 
+    def delete(self, ids: Sequence[str | int]) -> int:
+        """Mark vectors as deleted (tombstone). Returns count of newly deleted."""
+        count = 0
+        for eid in ids:
+            internal = self._id_map.to_internal([eid])
+            idx = internal[0]
+            if idx not in self._deleted:
+                self._deleted.add(idx)
+                count += 1
+        return count
+
+    @property
+    def n_deleted(self) -> int:
+        return len(self._deleted)
+
     def __len__(self) -> int:
+        return len(self._id_map) - len(self._deleted)
+
+    @property
+    def n_total(self) -> int:
         return len(self._id_map)
 
     def save(self, path: Path) -> None:

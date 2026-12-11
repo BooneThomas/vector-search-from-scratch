@@ -123,3 +123,12 @@ amortisation).
 **Selectivity** — The fraction of vectors that pass a filter. 10% selectivity means only
 1 in 10 vectors match. Low selectivity favours pre-filtering (fewer distances), high
 selectivity makes the strategies converge.
+
+**Tombstone** — A marker that indicates a vector has been logically deleted without
+physically removing it from the index. In HNSW, the deleted node's links remain in the
+graph (preserving connectivity for search) but it is excluded from results. Over time,
+tombstones degrade recall because search paths waste effort visiting dead nodes.
+
+**Compaction** — Rebuilding an index to physically remove tombstoned entries and reclaim
+memory. After compaction, the graph is as good as freshly built. Triggered when the
+tombstone ratio exceeds a threshold (e.g. 50%).
