@@ -15,3 +15,4 @@ Decisions taken during the build that were not settled by the plan. The owner sh
 | 9 | Persistence format | meta.json + arrays.npz per index | Pickle | ADR-009 | Medium |
 | 10 | Service scope | Flat + HNSW only; IVF via CLI | All three in API | ADR-010 | Low |
 | 11 | Static site | Vanilla HTML/CSS/JS, inline SVG | React SPA or D3 | ADR-011 | Low |
+| 12 | Filtered search | Both pre and post, user-selectable | Only post-filter | ADR-012 | Low |

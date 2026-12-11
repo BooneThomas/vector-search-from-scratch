@@ -88,3 +88,21 @@ Example: `POST /collections {"name": "images", "dim": 784, "metric": "l2", "inde
 **Upsert** — An operation that inserts a new item or updates it if the id already exists.
 The current service only supports insert (duplicates raise an error). A production system
 would typically support upsert to allow corrections without delete-then-insert.
+
+**Filtered search** — A nearest-neighbour query that also applies a metadata predicate,
+returning only vectors whose metadata passes the filter. Example: "find the 10 nearest
+images where category = shoes". In this project, `filtered.py` implements both pre-filter
+(exclude before search) and post-filter (search, then exclude) strategies.
+
+**Pre-filter** — Apply the metadata filter before or during distance computation. For flat
+indexes, this means computing distances only against matching vectors. For HNSW, it means
+skipping non-matching nodes during graph traversal. Fast when selectivity is low, but can
+hurt HNSW recall by disrupting graph connectivity.
+
+**Post-filter** — Search the full index with over-fetch (larger ef), then discard results
+that don't match the filter. Preserves graph connectivity and recall but wastes computation
+on non-matching vectors.
+
+**Selectivity** — The fraction of vectors that pass a filter. 10% selectivity means only
+1 in 10 vectors match. Low selectivity favours pre-filtering (fewer distances), high
+selectivity makes the strategies converge.

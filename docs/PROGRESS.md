@@ -84,7 +84,7 @@
 - [ ] "Found and NOT Removed" table (below)
 
 ## Phase X: Optional extensions
-- [ ] X1 Filtered search
+- [x] X1 Filtered search (pre/post filtering, metadata store, ADR-012, benchmark)
 - [ ] X2 Product quantisation
 - [ ] X3 Semantic search demo
 - [ ] X4 Deletes
