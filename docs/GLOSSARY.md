@@ -1,0 +1,17 @@
+# Glossary
+
+Terms used in this project, each with an example from the codebase.
+
+---
+
+**Vector embedding** — A fixed-length array of floats that represents an item (image, word,
+document) in a continuous space where similar items are close together. In this project,
+Fashion-MNIST images are 784-dimensional vectors and GloVe words are 25-dimensional.
+
+**Ground truth** — The correct answer for a query, computed by exhaustive (exact) search.
+Used to measure whether an approximate method returns the right neighbours. In this project,
+ground truth is computed by `flat.py` or verified from the ann-benchmarks HDF5 file.
+
+**Recall@k** — The fraction of the true top-k neighbours that an approximate method actually
+returns, averaged over all queries. `recall@10 = 0.95` means 9.5 out of 10 true neighbours
+are found on average. Computed by `eval.py`.
