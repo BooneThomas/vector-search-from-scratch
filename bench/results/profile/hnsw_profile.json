@@ -1,0 +1,104 @@
+{
+  "simple": {
+    "selection": "simple",
+    "build_time_s": 249.96486437000567,
+    "n_base": 5000,
+    "n_layers": 3,
+    "level_counts": {
+      "0": 5000,
+      "1": 305,
+      "2": 19
+    },
+    "ef_10": {
+      "n_queries": 200,
+      "ef_search": 10,
+      "mean_latency_ms": 2.2567314646585146,
+      "p50_latency_ms": 0.45015599607722834,
+      "p95_latency_ms": 12.171751405548964,
+      "recall_at_10": 0.9730000000000003
+    },
+    "ef_20": {
+      "n_queries": 200,
+      "ef_search": 20,
+      "mean_latency_ms": 2.607921524759149,
+      "p50_latency_ms": 0.6468129940913059,
+      "p95_latency_ms": 13.399149860924808,
+      "recall_at_10": 0.9905000000000003
+    },
+    "ef_40": {
+      "n_queries": 200,
+      "ef_search": 40,
+      "mean_latency_ms": 4.543714104947867,
+      "p50_latency_ms": 1.0070854987134226,
+      "p95_latency_ms": 20.930467906873517,
+      "recall_at_10": 0.9925
+    },
+    "ef_80": {
+      "n_queries": 200,
+      "ef_search": 80,
+      "mean_latency_ms": 6.459742480292334,
+      "p50_latency_ms": 1.6718690021662042,
+      "p95_latency_ms": 31.860301408596545,
+      "recall_at_10": 0.9960000000000001
+    },
+    "ef_160": {
+      "n_queries": 200,
+      "ef_search": 160,
+      "mean_latency_ms": 10.888583635605755,
+      "p50_latency_ms": 2.9389199989964254,
+      "p95_latency_ms": 39.996675650036174,
+      "recall_at_10": 0.9990000000000001
+    }
+  },
+  "heuristic": {
+    "selection": "heuristic",
+    "build_time_s": 73.01189457099827,
+    "n_base": 5000,
+    "n_layers": 3,
+    "level_counts": {
+      "0": 5000,
+      "1": 305,
+      "2": 19
+    },
+    "ef_10": {
+      "n_queries": 200,
+      "ef_search": 10,
+      "mean_latency_ms": 0.8586286695935996,
+      "p50_latency_ms": 0.4355804921942763,
+      "p95_latency_ms": 2.0925042990711313,
+      "recall_at_10": 0.9805000000000004
+    },
+    "ef_20": {
+      "n_queries": 200,
+      "ef_search": 20,
+      "mean_latency_ms": 2.768106195362634,
+      "p50_latency_ms": 0.6369105030898936,
+      "p95_latency_ms": 12.108474953129134,
+      "recall_at_10": 0.996
+    },
+    "ef_40": {
+      "n_queries": 200,
+      "ef_search": 40,
+      "mean_latency_ms": 2.838579305607709,
+      "p50_latency_ms": 1.032270498399157,
+      "p95_latency_ms": 10.951373048737876,
+      "recall_at_10": 0.9985
+    },
+    "ef_80": {
+      "n_queries": 200,
+      "ef_search": 80,
+      "mean_latency_ms": 5.559914489858784,
+      "p50_latency_ms": 1.749603499774821,
+      "p95_latency_ms": 20.16693579134874,
+      "recall_at_10": 1.0
+    },
+    "ef_160": {
+      "n_queries": 200,
+      "ef_search": 160,
+      "mean_latency_ms": 9.101181279620505,
+      "p50_latency_ms": 2.9941934990347363,
+      "p95_latency_ms": 22.476943043147884,
+      "recall_at_10": 1.0
+    }
+  }
+}

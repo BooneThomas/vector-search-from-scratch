@@ -18,7 +18,6 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from vecsearch.datasets import load, subset
-from vecsearch.distance import normalise
 from vecsearch.flat import compute_ground_truth
 from vecsearch.hnsw import HNSWIndex
 

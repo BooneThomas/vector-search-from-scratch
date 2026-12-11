@@ -88,8 +88,8 @@ def export_hnsw_demo(out_dir: Path) -> None:
         for ef_search in [1, 5, 20]:
             trace_data: list[dict] = []
 
-            def trace_cb(info: dict) -> None:
-                trace_data.append(info)
+            def trace_cb(info: dict, _td: list[dict] = trace_data) -> None:
+                _td.append(info)
 
             ids, dists = idx.search(q, k=10, ef_search=ef_search, trace=trace_cb)
 

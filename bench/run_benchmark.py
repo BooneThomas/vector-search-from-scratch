@@ -16,13 +16,13 @@ import sys
 import time
 from pathlib import Path
 
-import numpy as np
-
 # Single-threaded for fair comparison
 os.environ["OMP_NUM_THREADS"] = "1"
 os.environ["OPENBLAS_NUM_THREADS"] = "1"
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+
+from typing import TYPE_CHECKING
 
 from vecsearch.datasets import (
     load,
@@ -34,6 +34,9 @@ from vecsearch.eval import environment, measure_queries, recall_at_k
 from vecsearch.flat import FlatIndex, compute_ground_truth
 from vecsearch.hnsw import HNSWIndex
 from vecsearch.ivf import IVFIndex
+
+if TYPE_CHECKING:
+    import numpy as np
 
 
 def run_own_method(
@@ -223,14 +226,17 @@ def run_faiss_method(
             idx.hnsw.efSearch = ef
 
             def search_fn(q: np.ndarray, k: int) -> tuple:  # noqa: ANN401
-                D, I = idx.search(q.reshape(1, -1), k)
-                return I[0].tolist(), D[0]
+                dists_r, ids_r = idx.search(q.reshape(1, -1), k)
+                return ids_r[0].tolist(), dists_r[0]
 
-            qm = measure_queries(search_fn, queries_norm, k, n_warmup=n_warmup, n_repeats=n_repeats)
+            qm = measure_queries(
+                search_fn, queries_norm, k,
+                n_warmup=n_warmup, n_repeats=n_repeats,
+            )
 
             idx.hnsw.efSearch = ef
-            D, I = idx.search(queries_norm, k)
-            ids_list = [row.tolist() for row in I]
+            dists_all, ids_all = idx.search(queries_norm, k)
+            ids_list = [row.tolist() for row in ids_all]
             rec = recall_at_k(ids_list, gt, k)
 
             results.append({
@@ -255,14 +261,17 @@ def run_faiss_method(
             idx.nprobe = nprobe
 
             def search_fn(q: np.ndarray, k: int) -> tuple:  # noqa: ANN401
-                D, I = idx.search(q.reshape(1, -1), k)
-                return I[0].tolist(), D[0]
+                dists_r, ids_r = idx.search(q.reshape(1, -1), k)
+                return ids_r[0].tolist(), dists_r[0]
 
-            qm = measure_queries(search_fn, queries_norm, k, n_warmup=n_warmup, n_repeats=n_repeats)
+            qm = measure_queries(
+                search_fn, queries_norm, k,
+                n_warmup=n_warmup, n_repeats=n_repeats,
+            )
 
             idx.nprobe = nprobe
-            D, I = idx.search(queries_norm, k)
-            ids_list = [row.tolist() for row in I]
+            dists_all, ids_all = idx.search(queries_norm, k)
+            ids_list = [row.tolist() for row in ids_all]
             rec = recall_at_k(ids_list, gt, k)
 
             results.append({
@@ -276,7 +285,11 @@ def run_faiss_method(
     return results
 
 
-def run_benchmark(config_path: str, dataset_name: str | None = None, output_dir: str | None = None) -> None:
+def run_benchmark(
+    config_path: str,
+    dataset_name: str | None = None,
+    output_dir: str | None = None,
+) -> None:
     """Run the full benchmark from a config file."""
     config = json.loads(Path(config_path).read_text())
     env = environment()
@@ -344,7 +357,8 @@ def run_benchmark(config_path: str, dataset_name: str | None = None, output_dir:
 
         # Compute ground truth
         print("Computing ground truth...")
-        gt, _ = compute_ground_truth(base, queries_norm if metric == "angular" else queries, k=100, metric=metric)
+        q_vecs = queries_norm if metric == "angular" else queries
+        gt, _ = compute_ground_truth(base, q_vecs, k=100, metric=metric)
 
         out = Path(output_dir) if output_dir else Path(f"bench/results/{ds_name}")
         out.mkdir(parents=True, exist_ok=True)
@@ -355,7 +369,9 @@ def run_benchmark(config_path: str, dataset_name: str | None = None, output_dir:
         for method in config["methods"]["own"]:
             print(f"  Running {method['name']}...")
             t0 = time.perf_counter()
-            results = run_own_method(method, base, queries_norm if metric == "angular" else queries, gt, metric, k, n_repeats, n_warmup)
+            results = run_own_method(
+                method, base, q_vecs, gt, metric, k, n_repeats, n_warmup,
+            )
             elapsed = time.perf_counter() - t0
             print(f"    Done in {elapsed:.1f}s")
             all_results.extend(results)
@@ -366,9 +382,15 @@ def run_benchmark(config_path: str, dataset_name: str | None = None, output_dir:
             t0 = time.perf_counter()
             try:
                 if method["type"] == "hnswlib":
-                    results = run_hnswlib_method(method, base, queries_norm if metric == "angular" else queries, gt, metric, k, n_repeats, n_warmup)
+                    results = run_hnswlib_method(
+                        method, base, q_vecs, gt, metric,
+                        k, n_repeats, n_warmup,
+                    )
                 elif method["type"] in ("faiss_hnsw", "faiss_ivf"):
-                    results = run_faiss_method(method, base, queries_norm if metric == "angular" else queries, gt, metric, k, n_repeats, n_warmup)
+                    results = run_faiss_method(
+                        method, base, q_vecs, gt, metric,
+                        k, n_repeats, n_warmup,
+                    )
                 else:
                     print(f"    Unknown reference type: {method['type']}")
                     continue

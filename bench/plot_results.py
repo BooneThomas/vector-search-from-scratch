@@ -2,7 +2,7 @@
 
 Usage:
     python bench/plot_results.py bench/results/fashion-mnist/results.json
-    python bench/plot_results.py bench/results/fashion-mnist/results.json bench/results/glove-25/results.json
+    python bench/plot_results.py .../fashion-mnist/results.json .../glove-25/results.json
 """
 
 from __future__ import annotations
@@ -15,7 +15,6 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-
 
 MARKERS = ["o", "s", "^", "D", "v", "<", ">", "p", "*", "h"]
 COLOURS_OWN = ["#1f77b4", "#2ca02c", "#d62728", "#9467bd"]
@@ -50,7 +49,10 @@ def plot_recall_vs_qps(results: list[dict], dataset: str, out_dir: Path) -> None
         qps_vals = [r["qps_median"] for r in pts]
         colour = COLOURS_OWN[i % len(COLOURS_OWN)]
         marker = MARKERS[i % len(MARKERS)]
-        ax.plot(recalls, qps_vals, marker=marker, color=colour, label=name, linewidth=2, markersize=8)
+        ax.plot(
+            recalls, qps_vals, marker=marker, color=colour,
+            label=name, linewidth=2, markersize=8,
+        )
 
     for i, name in enumerate(ref_methods):
         pts = sorted(methods[name], key=lambda r: r["recall_at_10"])
@@ -89,7 +91,7 @@ def plot_build_time(results: list[dict], dataset: str, out_dir: Path) -> None:
     bars = ax.bar(names, times, color=["#1f77b4", "#2ca02c", "#d62728", "#9467bd",
                                         "#ff7f0e", "#8c564b", "#e377c2"][:len(names)])
 
-    for bar, t in zip(bars, times):
+    for bar, t in zip(bars, times, strict=False):
         ax.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 0.5,
                 f"{t:.1f}s", ha="center", va="bottom", fontsize=9)
 
