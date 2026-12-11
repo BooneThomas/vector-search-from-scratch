@@ -21,12 +21,12 @@
 - [x] "Deviations From the Plan" table
 - [x] ADR-003 datasets and subsets
 
-## Phase 2: Exact baseline and evaluation harness (≈30 min)
-- [ ] `distance.py` (squared L2, angular, inner product; batched)
-- [ ] `index.py` (protocol, id mapping, validation)
-- [ ] `flat.py` (search, search_batch, chunked ground truth)
-- [ ] `eval.py` (recall@k, QPS, latency, memory, environment)
-- [ ] ADR-004 distance conventions
+## Phase 2: Exact baseline and evaluation harness (≈30 min) ✓
+- [x] `distance.py` (squared L2, angular, inner product; batched)
+- [x] `index.py` (protocol, id mapping, validation)
+- [x] `flat.py` (search, search_batch, chunked ground truth)
+- [x] `eval.py` (recall@k, QPS, latency, memory, environment)
+- [x] ADR-004 distance conventions
 
 ## Phase 3: HNSW core with simple selection (≈90 min)
 - [ ] `hnsw.py`: level drawing, greedy descent, search_layer, insert, select_simple, search/search_batch

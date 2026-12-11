@@ -7,3 +7,4 @@ Decisions taken during the build that were not settled by the plan. The owner sh
 | 1 | Language and stack | Python 3.12, numpy, h5py, pytest, ruff, mypy, FastAPI | Rust/C++ | ADR-001 | High (full rewrite) |
 | 2 | Test strategy | Four layers, `data` marker, 80% coverage | Two layers (unit + integration) | ADR-002 | Medium |
 | 3 | Datasets and subsets | Fashion-MNIST full + GloVe first 100k | Both full | ADR-003 | Low (change subset size) |
+| 4 | Distance conventions | Squared L2 internally, sqrt on output; ties by index | True L2 everywhere | ADR-004 | Low |
