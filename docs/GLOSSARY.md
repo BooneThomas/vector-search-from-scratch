@@ -60,6 +60,22 @@ where each node's neighbours start and end. Used in persist.py for saving HNSW l
 of hops. HNSW achieves this by combining long-range connections (upper layers) with
 dense local connections (layer 0).
 
+**k-means** — A clustering algorithm that partitions n vectors into k clusters by
+iteratively assigning each vector to the nearest centroid and recomputing centroids. Used
+by IVF-Flat to create the inverted lists. In this project: `kmeans.py`.
+
+**Centroid** — The mean vector of a cluster. In IVF, each inverted list corresponds to one
+centroid. At query time, the nprobe nearest centroids determine which lists to scan.
+
+**Inverted list** — In IVF, a list of vector indices assigned to a cluster. Named "inverted"
+because it maps from cluster → vectors (rather than vector → cluster).
+
+**nprobe** — The number of clusters to scan during an IVF query. nprobe=1 is fastest but
+may miss neighbours in adjacent clusters. nprobe=nlist scans everything (exact search).
+
+**Voronoi cell** — The region of space closer to one centroid than to any other. In IVF,
+each cell corresponds to one inverted list. Increasing nprobe scans more cells.
+
 **Angular distance** — A distance metric between vectors: `1 − cos(θ)`, equivalent to
 `1 − dot(a/‖a‖, b/‖b‖)`. Zero for identical directions, 1 for orthogonal vectors, 2 for
 opposite. In this project, vectors are L2-normalised once at insert time, then distance is

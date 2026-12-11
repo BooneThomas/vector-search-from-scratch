@@ -38,9 +38,9 @@
 - [x] `persist.py` for flat and HNSW; ADR-009
 - [ ] Small sweep on first 10,000 Fashion-MNIST vectors (deferred to Phase 6 benchmark)
 
-## Phase 5: k-means and IVF-Flat (≈45 min)
-- [ ] `kmeans.py` (k-means++, Lloyd, empty-cluster handling)
-- [ ] `ivf.py` (train, add, search with nprobe), persistence; ADR-007
+## Phase 5: k-means and IVF-Flat (≈45 min) ✓
+- [x] `kmeans.py` (k-means++, Lloyd, empty-cluster handling)
+- [x] `ivf.py` (train, add, search with nprobe), persistence; ADR-007
 
 ## Phase 6: Benchmark (≈75 min)
 - [ ] `bench/run_benchmark.py`, `bench/plot_results.py`, `bench/profile_hnsw.py`, configs
