@@ -142,6 +142,24 @@ function playSearch() {
 }
 
 /* ---- Benchmark Chart ---- */
+const datasetDescriptions = {
+    'fashion-mnist': 'Fashion-MNIST, 20,000 vectors (784 dimensions), L2 distance. Single-threaded, 3 repeats, 100 warm-up queries.',
+    'glove-25': 'GloVe-25, 100,000 vectors (25 dimensions), angular distance. Single-threaded, 3 repeats, 100 warm-up queries.',
+};
+const datasetTitles = {
+    'fashion-mnist': 'Recall@10 vs QPS — Fashion-MNIST 20k',
+    'glove-25': 'Recall@10 vs QPS — GloVe-25 100k',
+};
+
+function switchDataset(dsName) {
+    const ds = benchData[dsName];
+    if (!ds) return;
+    document.getElementById('benchmark-description').textContent =
+        datasetDescriptions[dsName] || '';
+    drawBenchmarkChart(ds, datasetTitles[dsName] || dsName);
+    fillResultsTable(ds);
+}
+
 async function initBenchmark() {
     try {
         benchData = await fetchJSON('data/benchmark_summary.json');
@@ -151,15 +169,21 @@ async function initBenchmark() {
         return;
     }
 
+    const selector = document.getElementById('dataset-select');
+    if (selector) {
+        selector.addEventListener('change', () => switchDataset(selector.value));
+    }
+
     // Use fashion-mnist if available, else first dataset
-    const ds = benchData['fashion-mnist'] || Object.values(benchData)[0];
+    const dsName = 'fashion-mnist';
+    const ds = benchData[dsName] || Object.values(benchData)[0];
     if (!ds) return;
 
-    drawBenchmarkChart(ds);
+    drawBenchmarkChart(ds, datasetTitles[dsName]);
     fillResultsTable(ds);
 }
 
-function drawBenchmarkChart(data) {
+function drawBenchmarkChart(data, title) {
     const svg = document.getElementById('benchmark-svg');
     const W = 800, H = 500;
     const margin = { top: 40, right: 30, bottom: 60, left: 70 };
@@ -219,7 +243,7 @@ function drawBenchmarkChart(data) {
     // Labels
     html += `<text x="${margin.left + w / 2}" y="${H - 10}" text-anchor="middle" font-size="14" fill="#333">Recall@10</text>`;
     html += `<text x="15" y="${margin.top + h / 2}" text-anchor="middle" font-size="14" fill="#333" transform="rotate(-90, 15, ${margin.top + h / 2})">QPS (log scale)</text>`;
-    html += `<text x="${margin.left + w / 2}" y="${margin.top - 10}" text-anchor="middle" font-size="16" fill="#333" font-weight="bold">Recall@10 vs QPS — Fashion-MNIST 20k</text>`;
+    html += `<text x="${margin.left + w / 2}" y="${margin.top - 10}" text-anchor="middle" font-size="16" fill="#333" font-weight="bold">${title || 'Recall@10 vs QPS'}</text>`;
 
     // Plot each method
     let legendY = margin.top + 10;

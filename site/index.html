@@ -86,7 +86,16 @@
         <!-- Benchmark Section -->
         <section id="benchmark">
             <h2>Benchmark Results</h2>
-            <p>
+            <div class="demo-controls">
+                <div class="control-group">
+                    <label for="dataset-select">Dataset:</label>
+                    <select id="dataset-select">
+                        <option value="fashion-mnist">Fashion-MNIST (20k, 784-D, L2)</option>
+                        <option value="glove-25">GloVe-25 (100k, 25-D, angular)</option>
+                    </select>
+                </div>
+            </div>
+            <p id="benchmark-description">
                 Fashion-MNIST, 20,000 vectors (784 dimensions), L2 distance.
                 Single-threaded, 3 repeats, 100 warm-up queries.
             </p>
@@ -100,7 +109,7 @@
                 <h3>Limitations</h3>
                 <ul>
                     <li>Shared cloud VM — absolute QPS varies with load</li>
-                    <li>20k subset, not full 60k Fashion-MNIST</li>
+                    <li>Fashion-MNIST: 20k subset (budget rule); GloVe-25: full 100k</li>
                     <li>FAISS not benchmarked (NumPy 2.x incompatibility)</li>
                     <li>Pure Python — C++ libraries have lower overhead</li>
                     <li>Single-threaded only</li>
