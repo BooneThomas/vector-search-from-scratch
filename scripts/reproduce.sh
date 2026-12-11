@@ -55,8 +55,20 @@ print('glove-25 OK')
     echo "Running full benchmark (Fashion-MNIST 20k)..."
     flock -n /tmp/bench.lock uv run python bench/run_benchmark.py \
         --config bench/configs/full.json --dataset fashion-mnist
-    echo "Generating plots..."
+    echo "Generating Fashion-MNIST plots..."
     uv run python bench/plot_results.py bench/results/fashion-mnist/results.json
+
+    echo "Running GloVe-25 benchmark (100k)..."
+    flock -n /tmp/bench.lock uv run python bench/run_benchmark.py \
+        --config bench/configs/glove.json --dataset glove-25
+    echo "Generating GloVe-25 plots..."
+    uv run python bench/plot_results.py bench/results/glove-25/results.json
+
+    echo "Profiling HNSW..."
+    uv run python bench/profile_hnsw.py
+
+    echo "Exporting site data..."
+    uv run python bench/export_site_data.py
 fi
 
 END=$(date +%s)
