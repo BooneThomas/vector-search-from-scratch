@@ -1,23 +1,25 @@
 # Progress
 
-## Phase 0: Setup and environment (≈30 min)
-- [ ] Create `.venv` with Python 3.12; `pyproject.toml` with src layout, exact pins and extras `dev`, `bench`, `service`; install
-- [ ] `.gitignore`
-- [ ] ruff, mypy, pytest config with markers and coverage threshold
-- [ ] `src/vecsearch/__init__.py` with version; one placeholder test
-- [ ] `.github/workflows/ci.yml`
-- [ ] Doc templates: PROGRESS, BUILD_LOG, OPEN_DECISIONS, GLOSSARY, ADR-000-template
-- [ ] `docs/ENVIRONMENT.md`
-- [ ] ADR-001 language and stack; ADR-002 test strategy
+## Phase 0: Setup and environment (≈30 min) ✓
+- [x] Create `.venv` with Python 3.12; `pyproject.toml` with src layout, exact pins and extras `dev`, `bench`, `service`; install
+- [x] `.gitignore`
+- [x] ruff, mypy, pytest config with markers and coverage threshold
+- [x] `src/vecsearch/__init__.py` with version; one placeholder test
+- [x] `.github/workflows/ci.yml` (file on disk; not pushed — token lacks `workflow` scope)
+- [ ] Owner: push `.github/workflows/ci.yml` with a token that has `workflow` scope, or push manually
+- [ ] Owner: push `.github/workflows/pages.yml` similarly (Phase 9)
+- [x] Doc templates: PROGRESS, BUILD_LOG, OPEN_DECISIONS, GLOSSARY, ADR-000-template
+- [x] `docs/ENVIRONMENT.md`
+- [x] ADR-001 language and stack; ADR-002 test strategy
 
-## Phase 1: Data inspection (≈45 min)
-- [ ] `datasets.py`: download, checksum, load, subset, synthetic
-- [ ] Download both datasets under shared lock
-- [ ] Inspection script output into `docs/DATA.md`
-- [ ] Verify Fashion-MNIST ground truth against brute-force check
-- [ ] Compute GloVe-25 subset ground truth
-- [ ] "Deviations From the Plan" table
-- [ ] ADR-003 datasets and subsets
+## Phase 1: Data inspection (≈45 min) ✓
+- [x] `datasets.py`: download, checksum, load, subset, synthetic
+- [x] Download both datasets under shared lock
+- [x] Inspection script output into `docs/DATA.md`
+- [x] Verify Fashion-MNIST ground truth against brute-force check (200/200 exact match)
+- [x] Compute GloVe-25 subset ground truth (100k base, 1000 queries, k=100)
+- [x] "Deviations From the Plan" table
+- [x] ADR-003 datasets and subsets
 
 ## Phase 2: Exact baseline and evaluation harness (≈30 min)
 - [ ] `distance.py` (squared L2, angular, inner product; batched)

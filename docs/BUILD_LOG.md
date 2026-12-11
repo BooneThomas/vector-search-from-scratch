@@ -1,5 +1,84 @@
 # Build Log
 
+---
+
+## Phase 1: Data inspection
+
+### Decisions at the Start
+- Use first-N rule for subsets (ADR-003)
+- Compute own ground truth for GloVe-25 100k subset
+
+### What Was Built
+- `src/vecsearch/datasets.py`: download (curl-based, 3 retries), SHA-256 checksum verification,
+  HDF5 loading, deterministic subsetting, synthetic data generator, inspection utility.
+- Downloaded Fashion-MNIST (60k × 784, L2) and GloVe-25 (1.18M × 25, angular).
+
+### How It Works
+`datasets.download()` fetches HDF5 files from ann-benchmarks.com using curl (urllib got 403).
+`datasets.load()` reads the four HDF5 keys (train, test, neighbors, distances) into numpy arrays.
+`datasets.subset()` takes the first N rows; when the base is subsetted, ground truth is
+invalidated (set to empty arrays) because the original indices refer to the full base set.
+
+### Key Files
+- `src/vecsearch/datasets.py` — all dataset operations
+- `docs/DATA.md` — data card with shapes, checksums, verification results
+
+### Results
+- Fashion-MNIST ground truth verification: **200/200 exact match** (top-10 as sets) against
+  brute-force squared L2 on the full 60k base.
+- GloVe-25 subset ground truth computed: 1,000 queries × 100k base, k=100, angular distance.
+  File: `data/glove-25-100k-gt.npz` (SHA-256: `83750f51...`).
+- Fashion-MNIST: 60,000 × 784, values 0–255, norms 549–5840, 0 duplicates, 0 zero vectors.
+- GloVe-25: 1,183,514 × 25, values −10 to 10, norms 0.08–17.1, 0 duplicates, 0 zero vectors.
+
+### Deviations From the Plan
+- Python urllib returned 403 for ann-benchmarks.com; switched to curl subprocess for downloads.
+
+### Problems Met and Solutions
+- urllib 403 on ann-benchmarks.com → curl works fine with `-L` flag for redirects.
+
+### Not Verified Here
+- GloVe subset ground truth has not been cross-checked against hnswlib or FAISS at high ef
+  (will be verified in Phase 6 when flat recall = 1.0 is confirmed).
+
+### Found and NOT Removed
+None.
+
+### How to Run / Test
+```bash
+source .venv/bin/activate
+pytest tests/unit/test_datasets.py -v
+```
+
+### Owner Check — 5 Questions
+
+**1. Why can the supplied GloVe ground truth not be used for the 100k subset?**
+The `neighbors` array in the HDF5 file contains indices into the full 1.18M base set. When
+we use only the first 100k vectors, those indices are wrong — they may point to vectors we
+don't have. So we compute our own ground truth by brute-force angular distance on the subset.
+
+**2. How was the Fashion-MNIST ground truth verified, and what was the result?**
+For 200 test queries, we computed squared L2 distances to all 60,000 train vectors using
+numpy, took the top-10 by argsort with stable sort, and compared with the HDF5 `neighbors`.
+Result: 200/200 exact match (identical sets of top-10 indices).
+
+**3. What does "angular" distance mean, and how does it relate to cosine similarity?**
+Angular distance = 1 − cosine_similarity = 1 − dot(a/‖a‖, b/‖b‖). It measures the angle
+between vectors. 0 = same direction, 1 = orthogonal, 2 = opposite. We normalise vectors
+once at insert time, then distance = 1 − dot product.
+
+**4. Why are the subsets "first N rows" instead of a random sample?**
+Determinism without a seed file. Anyone running `reproduce.sh` gets the same subset. The
+row order in ann-benchmarks is already shuffled (Fashion-MNIST) or alphabetical (GloVe),
+so "first N" does not introduce systematic bias.
+
+**5. What would leak or break if the query vectors were also in the base set?**
+Every query would find itself at distance 0, inflating recall. The benchmark would not
+measure search quality — it would measure self-lookup. ann-benchmarks keeps train and test
+separate; we keep that separation.
+
+---
+
 ## Phase 0: Setup and environment
 
 ### Decisions at the Start

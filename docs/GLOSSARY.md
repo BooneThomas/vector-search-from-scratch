@@ -15,3 +15,8 @@ ground truth is computed by `flat.py` or verified from the ann-benchmarks HDF5 f
 **Recall@k** — The fraction of the true top-k neighbours that an approximate method actually
 returns, averaged over all queries. `recall@10 = 0.95` means 9.5 out of 10 true neighbours
 are found on average. Computed by `eval.py`.
+
+**Angular distance** — A distance metric between vectors: `1 − cos(θ)`, equivalent to
+`1 − dot(a/‖a‖, b/‖b‖)`. Zero for identical directions, 1 for orthogonal vectors, 2 for
+opposite. In this project, vectors are L2-normalised once at insert time, then distance is
+`1 − dot`. GloVe-25 uses angular distance.
