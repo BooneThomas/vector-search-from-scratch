@@ -64,6 +64,9 @@ print('glove-25 OK')
     echo "Generating GloVe-25 plots..."
     uv run python bench/plot_results.py bench/results/glove-25/results.json
 
+    echo "Running parameter sweep (10k)..."
+    uv run python bench/run_sweep.py
+
     echo "Profiling HNSW..."
     uv run python bench/profile_hnsw.py
 
