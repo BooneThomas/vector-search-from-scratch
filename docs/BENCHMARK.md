@@ -87,7 +87,7 @@ The exponential decay matches the theoretical mL = 1/ln(16) ≈ 0.36.
 The heuristic selection produces a better-connected graph: it reaches perfect recall at
 ef=80 (5,000 vectors) compared to 0.996 for simple. Build time was also lower: 73s vs 250s.
 
-## GloVe-25 (20,000 × 25, angular)
+## GloVe-25 (100,000 × 25, angular)
 
 Ground truth: brute-force flat search. 1,000 queries, k=10. 3 repeats, 100 warm-up.
 
@@ -95,42 +95,61 @@ Ground truth: brute-force flat search. 1,000 queries, k=10. 3 repeats, 100 warm-
 
 | Method | Params | Recall@10 | QPS (median) | p50 (ms) | p95 (ms) | Build (s) |
 |--------|--------|-----------|-------------|----------|----------|-----------|
-| flat | — | 1.000 | 678 | 1.39 | 1.53 | 0.01 |
-| hnsw_simple | ef=10 | 0.827 | 3,760 | 0.26 | 0.36 | 99.3 |
-| hnsw_simple | ef=40 | 0.957 | 1,621 | 0.62 | 0.77 | 99.3 |
-| hnsw_simple | ef=160 | 0.996 | 530 | 1.91 | 2.25 | 99.3 |
-| hnsw_heuristic | ef=10 | 0.833 | 3,745 | 0.26 | 0.33 | 47.4 |
-| hnsw_heuristic | ef=40 | 0.974 | 1,591 | 0.63 | 0.71 | 47.4 |
-| hnsw_heuristic | ef=160 | 1.000 | 512 | 1.99 | 2.17 | 47.4 |
-| ivf | nprobe=1 | 0.386 | 16,370 | 0.06 | 0.08 | 7.1 |
-| ivf | nprobe=8 | 0.803 | 8,544 | 0.11 | 0.18 | 7.1 |
-| ivf | nprobe=32 | 0.952 | 3,760 | 0.26 | 0.39 | 7.1 |
-| hnswlib | ef=10 | 0.825 | 57,391 | 0.02 | 0.02 | 1.6 |
-| hnswlib | ef=40 | 0.974 | 20,791 | 0.05 | 0.06 | 1.6 |
-| hnswlib | ef=160 | 1.000 | 6,677 | 0.15 | 0.19 | 1.6 |
+| flat | — | 1.000 | 117 | 8.55 | 8.69 | 0.03 |
+| hnsw_simple | ef=10 | 0.751 | 3,224 | 0.30 | 0.42 | 557.3 |
+| hnsw_simple | ef=20 | 0.855 | 2,189 | 0.44 | 0.62 | 557.3 |
+| hnsw_simple | ef=40 | 0.927 | 1,400 | 0.71 | 0.95 | 557.3 |
+| hnsw_simple | ef=80 | 0.965 | 823 | 1.21 | 1.52 | 557.3 |
+| hnsw_simple | ef=160 | 0.984 | 466 | 2.15 | 2.64 | 557.3 |
+| hnsw_simple | ef=320 | 0.993 | 250 | 4.01 | 4.99 | 557.3 |
+| hnsw_heuristic | ef=10 | 0.785 | 3,294 | 0.30 | 0.39 | 289.8 |
+| hnsw_heuristic | ef=20 | 0.892 | 2,262 | 0.44 | 0.54 | 289.8 |
+| hnsw_heuristic | ef=40 | 0.957 | 1,397 | 0.71 | 0.83 | 289.8 |
+| hnsw_heuristic | ef=80 | 0.987 | 812 | 1.25 | 1.42 | 289.8 |
+| hnsw_heuristic | ef=160 | 0.997 | 453 | 2.22 | 2.53 | 289.8 |
+| hnsw_heuristic | ef=320 | 0.999 | 239 | 4.20 | 4.87 | 289.8 |
+| ivf | nprobe=1 | 0.411 | 8,120 | 0.11 | 0.23 | 111.2 |
+| ivf | nprobe=2 | 0.554 | 6,495 | 0.13 | 0.31 | 111.2 |
+| ivf | nprobe=4 | 0.693 | 4,620 | 0.17 | 0.47 | 111.2 |
+| ivf | nprobe=8 | 0.805 | 3,074 | 0.26 | 0.76 | 111.2 |
+| ivf | nprobe=16 | 0.884 | 1,832 | 0.46 | 1.14 | 111.2 |
+| ivf | nprobe=32 | 0.943 | 1,046 | 0.84 | 1.80 | 111.2 |
+| ivf | nprobe=64 | 0.977 | 559 | 1.66 | 3.08 | 111.2 |
+| hnswlib | ef=10 | 0.772 | 36,012 | 0.03 | 0.04 | 14.1 |
+| hnswlib | ef=20 | 0.881 | 22,728 | 0.04 | 0.06 | 14.1 |
+| hnswlib | ef=40 | 0.953 | 13,538 | 0.07 | 0.09 | 14.1 |
+| hnswlib | ef=80 | 0.986 | 7,825 | 0.13 | 0.16 | 14.1 |
+| hnswlib | ef=160 | 0.997 | 4,409 | 0.23 | 0.28 | 14.1 |
+| hnswlib | ef=320 | 0.999 | 2,415 | 0.42 | 0.52 | 14.1 |
 
 ### Analysis
 
 **Angular (cosine) metric confirms the same patterns as L2.** Heuristic selection is
-strictly better: higher recall at every ef value, 2.1× faster build (47s vs 99s).
+strictly better: higher recall at every ef value, 1.9× faster build (290s vs 557s).
 
-**hnswlib is 13× faster on GloVe.** The gap is wider than on Fashion-MNIST (3–4×) because
-GloVe's low dimensionality (25 vs 784) makes distance computation cheap, exposing the
-Python graph traversal overhead more. hnswlib's C++ loop dominates the speedup.
+**hnswlib is ~10× faster on GloVe-25.** The gap is wider than on Fashion-MNIST (3–4×)
+because GloVe's low dimensionality (25 vs 784) makes distance computation cheap, exposing
+the Python graph traversal overhead more. At ef=40: our heuristic 1,397 QPS vs hnswlib
+13,538 QPS. hnswlib's C++ loop dominates the speedup.
 
-**IVF excels at low dimensions.** At nprobe=1, IVF achieves 16,370 QPS — higher than any
-HNSW configuration. The small vectors make centroid distance computation extremely fast.
-However, recall at nprobe=1 is only 0.386 on this dataset.
+**IVF excels at low dimensions.** At nprobe=1, IVF achieves 8,120 QPS — higher than any
+own HNSW configuration. The small vectors make centroid distance computation extremely
+fast. However, recall at nprobe=1 is only 0.411 on this dataset.
 
-**Our recall curve matches hnswlib.** At ef=40, both heuristic implementations reach recall
-0.974. At ef=160, both reach 1.000. The algorithm is correct on angular data too.
+**Our recall curve matches hnswlib.** At ef=40, both heuristic and hnswlib reach recall
+~0.955. At ef=320, both reach 0.999. The algorithm is correct on angular data too.
+
+**100k vectors stress-test build time.** Our HNSW simple takes 557s (9.3 min) for 100k
+vectors, heuristic 290s (4.8 min). hnswlib builds in 14s — a 20× build speed gap, wider
+than the query gap because graph construction is O(n·log(n)) with Python loop overhead.
 
 ## Limitations
 
 1. **Single machine, shared VM.** QPS numbers depend on the VM's current load. The
    `environment()` metadata records load average for each run.
-2. **20k subset, not full 60k/100k.** Our HNSW build takes ~345s for 20k Fashion-MNIST;
-   extrapolating to 60k would exceed the 30-minute budget.
+2. **20k Fashion-MNIST, 100k GloVe-25.** Our HNSW build takes ~345s for 20k Fashion-MNIST
+   (784-D); extrapolating to 60k would exceed the 30-minute budget. GloVe-25 runs at full
+   100k (25-D vectors build faster).
 3. **No FAISS comparison.** The installed faiss-cpu package is incompatible with NumPy 2.x.
 4. **Python overhead.** Our implementations are pure Python with NumPy for distance
    computation. The C++ libraries (hnswlib, FAISS) have fundamentally lower overhead.

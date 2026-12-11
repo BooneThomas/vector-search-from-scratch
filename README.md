@@ -92,15 +92,15 @@ Vector compression via sub-vector clustering:
 | hnswlib (ef=40) | 0.998 | 2,792 | 15s |
 | IVF (nprobe=8) | 0.966 | 407 | 202s |
 
-Our HNSW matches hnswlib's recall curve; hnswlib is 3–4× faster on QPS (C++ vs Python).
+Our HNSW matches hnswlib's recall curve; hnswlib is 3–4× faster on 784-D data, ~10× on 25-D (C++ vs Python).
 
-### GloVe-25 (20k, angular)
+### GloVe-25 (100k, angular)
 
 | Method | Recall@10 | QPS | Build time |
 |--------|-----------|-----|------------|
-| HNSW heuristic (ef=40) | 0.974 | 1,591 | 47s |
-| hnswlib (ef=40) | 0.974 | 20,791 | 1.6s |
-| IVF (nprobe=8) | 0.803 | 8,544 | 7.1s |
+| HNSW heuristic (ef=40) | 0.957 | 1,397 | 290s |
+| hnswlib (ef=40) | 0.953 | 13,538 | 14s |
+| IVF (nprobe=8) | 0.805 | 3,074 | 111s |
 
 Full results: [docs/BENCHMARK.md](docs/BENCHMARK.md).
 
@@ -199,8 +199,8 @@ scripts/reproduce.sh
 
 ## Limitations
 
-- Pure Python + NumPy: 3–4× slower than C++ (hnswlib) on 784-D data, 13× on 25-D.
-- Benchmarked on 20k vectors (Fashion-MNIST) and 100k vectors (GloVe-25); no results above 100k.
+- Pure Python + NumPy: 3–4× slower than C++ (hnswlib) on 784-D data, ~10× on 25-D.
+- Benchmarked on 20k vectors (Fashion-MNIST, 784-D) and 100k vectors (GloVe-25, 25-D); no results above 100k.
 - No FAISS comparison (incompatible with NumPy 2.x).
 - No multi-threaded benchmarks; all measurements single-threaded on a shared cloud VM.
 - Service persistence is O(n) per write; not crash-safe.

@@ -446,8 +446,8 @@ No global structure needs to be pre-computed.
 
 **5. When would you choose IVF over HNSW?**
 When build time matters more than query latency. IVF build (k-means + assignment) is much
-faster than HNSW build (graph construction with many search operations). On GloVe-25 20k:
-IVF builds in 7s vs HNSW heuristic in 47s. IVF also has simpler memory layout (flat arrays
+faster than HNSW build (graph construction with many search operations). On GloVe-25 100k:
+IVF builds in 111s vs HNSW heuristic in 290s. IVF also has simpler memory layout (flat arrays
 per list) which is better for disk-based indexes.
 
 ---
@@ -705,7 +705,7 @@ incompatibility with numpy.distutils).
 ### Deviations From the Plan
 | Planned | Actual | Why |
 |---------|--------|-----|
-| GloVe-25 benchmark | Skipped | Time constraint; Fashion-MNIST sufficient to demonstrate |
+| GloVe-25 benchmark | Completed (100k) | Initially skipped; rerun during review pass with full 100k vectors |
 | FAISS comparison | Failed to load | numpy.distutils removed in NumPy 2.x |
 | cProfile top-15 | Per-ef latency profile instead | More useful for understanding recall/speed tradeoff |
 
@@ -1210,7 +1210,7 @@ Systematic audit of every acceptance criterion from the PROJECT_PLAN.
 | Result files contain environment block | **PASS** | Each result has environment metadata |
 | Flat reports recall 1.0 | **PASS** | Fashion-MNIST flat: 1.000, GloVe flat: 1.000 |
 | Full Fashion-MNIST or budget rule | **PASS** | 20k per budget rule (documented) |
-| GloVe-25 first 100k | **PENDING** | Rerun in progress (was 20k, corrected to 100k) |
+| GloVe-25 first 100k | **PASS** | 100k vectors, all methods, full grids, 3 repeats |
 | All methods benchmarked | **PARTIAL** | FAISS excluded (NumPy 2.x incompatibility, documented) |
 | Full parameter grids | **PASS** | ef_search 10-320, nprobe 1-64, 3 repeats |
 | 3 repeats | **PASS** | n_repeats=3 in all results |

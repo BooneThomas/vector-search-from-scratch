@@ -31,6 +31,8 @@ def export_benchmark_summary(out_dir: Path) -> None:
         if not results_file.exists():
             continue
         data = json.loads(results_file.read_text())
+        if not data or "method" not in data[0]:
+            continue
         ds_name = dataset_dir.name
         summary = []
         for r in data:

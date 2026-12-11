@@ -22,8 +22,8 @@ en IVF-Flat. HNSW volgt het originele paper (Malkov & Yashunin, 2016) met beide
 buurselectieregels — simple en heuristic. IVF gebruikt k-means++ voor clustering.
 
 De benchmark vergelijkt mijn code met hnswlib op Fashion-MNIST (784-D, 20k vectoren)
-en GloVe-25 (25-D). Mijn heuristic HNSW haalt 0.997 recall@10 bij ef=40 — identiek
-aan hnswlib. Het snelheidsverschil (3-4× op 784-D, 13× op 25-D) komt doordat mijn
+en GloVe-25 (25-D, 100k vectoren). Mijn heuristic HNSW haalt 0.997 recall@10 bij ef=40 op Fashion-MNIST — identiek
+aan hnswlib. Het snelheidsverschil (3-4× op 784-D, ~10× op 25-D) komt doordat mijn
 graph traversal in Python draait terwijl alleen de distance berekening in NumPy zit.
 Dat heb ik bevestigd met cProfile.
 
@@ -192,7 +192,7 @@ voor de service (SSE). (4) Multi-threaded benchmark. (5) Meer datasets (SIFT, De
 A: Ik heb het geprofileerd met cProfile op 200 queries. De top functies zijn allemaal
 Python-level graph bookkeeping: de heap operaties, visited-set checks, en list lookups.
 De eigenlijke afstandsberekening zit in NumPy en is snel. hnswlib doet alles in C++ met
-SIMD. Op 25-D data (GloVe) is de kloof zelfs 13× omdat de goedkope distances de Python
+SIMD. Op 25-D data (GloVe) is de kloof zelfs ~10× omdat de goedkope distances de Python
 overhead nog meer blootleggen.
 
 **V7: Hoe werkt k-means++ initialisatie en waarom is het beter dan random?**
@@ -288,7 +288,7 @@ doorzocht via de service, met de dichtstbijzijnde zinnen als resultaat.
 ## 9. Zwakke punten en hoe je ze bespreekt
 
 **Punt 1: Pure Python is traag.**
-Zeg: "Dat klopt, en ik heb het gemeten. Hnswlib is 3-4× sneller op 784-D en 13× op 25-D.
+Zeg: "Dat klopt, en ik heb het gemeten. Hnswlib is 3-4× sneller op 784-D en ~10× op 25-D.
 De bottleneck is de Python graph traversal, niet de afstandsberekening (die zit in NumPy).
 Met Cython voor de inner loop zou de kloof veel kleiner worden. Ik heb bewust voor Python
 gekozen zodat de code leesbaar en verklaarbaar is."
@@ -318,7 +318,7 @@ uitleggen *waarom* dat nodig is en *hoe* het werkt."
 | HNSW heuristic QPS (ef=40) | 813 | idem |
 | hnswlib QPS (ef=40) | 2.792 | idem |
 | Snelheidskloof Fashion-MNIST | 3-4× | idem |
-| Snelheidskloof GloVe-25 | 13× | `bench/results/glove-25/results.json` |
+| Snelheidskloof GloVe-25 | ~10× | `bench/results/glove-25/results.json` |
 | HNSW build (heuristic, 20k) | 131s | idem |
 | HNSW build (simple, 20k) | 345s | idem |
 | IVF recall@10 (nprobe=8) | 0.966 | idem |
