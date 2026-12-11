@@ -1,0 +1,30 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Tools
+.claude/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Data and indexes
+/data/
+indexes/
+vecsearch-data/
+*.hdf5
+
+# Environment
+.env
+
+# OS
+.DS_Store
+Thumbs.db
