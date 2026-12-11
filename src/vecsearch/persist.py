@@ -227,3 +227,40 @@ def load_ivf(path: Path) -> object:
             idx._inverted_lists.append(members[start:end].tolist())
 
     return idx
+
+
+def save(index: object, path: Path) -> None:
+    """Save any supported index type to a directory."""
+    from vecsearch.flat import FlatIndex
+    from vecsearch.hnsw import HNSWIndex
+    from vecsearch.ivf import IVFIndex
+
+    if isinstance(index, FlatIndex):
+        save_flat(index, path)
+    elif isinstance(index, HNSWIndex):
+        save_hnsw(index, path)
+    elif isinstance(index, IVFIndex):
+        save_ivf(index, path)
+    else:
+        raise TypeError(f"Cannot save index of type {type(index).__name__}")
+
+
+def load(path: Path) -> object:
+    """Load any supported index type from a directory."""
+    from pathlib import Path as _Path
+
+    meta_path = _Path(path) / "meta.json"
+    if not meta_path.exists():
+        raise FileNotFoundError(f"No meta.json in {path}")
+
+    meta = json.loads(meta_path.read_text())
+    index_type = meta.get("index_type", "flat")
+
+    if index_type == "flat":
+        return load_flat(path)
+    elif index_type == "hnsw":
+        return load_hnsw(path)
+    elif index_type == "ivf":
+        return load_ivf(path)
+    else:
+        raise ValueError(f"Unknown index type: {index_type}")

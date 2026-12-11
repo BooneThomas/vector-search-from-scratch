@@ -51,9 +51,13 @@
 - [x] ADR-008 benchmark design
 - [x] FAISS incompatible with NumPy 2.x (numpy.distutils removed); recorded as limitation
 
-## Phase 7: Service and CLI (≈45 min)
-- [ ] `cli.py` with commands
-- [ ] `service/` with routes, errors, persistence, locks, logging; ADR-010
+## Phase 7: Service and CLI (≈45 min) ✓
+- [x] `cli.py` with commands (data download/verify, build, query, bench)
+- [x] `service/app.py` with all routes, error handling, persistence, locks, request logging
+- [x] `service/models.py` (Pydantic), `service/store.py` (collection management)
+- [x] ADR-010 service scope (flat + HNSW only)
+- [x] 20 service tests (contract tests for every route and error code, persistence test)
+- [x] 3 CLI tests
 
 ## Phase 8: Hardening and reproducibility (≈30 min)
 - [ ] Review all inputs for error cases

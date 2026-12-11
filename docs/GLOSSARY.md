@@ -80,3 +80,11 @@ each cell corresponds to one inverted list. Increasing nprobe scans more cells.
 `1 − dot(a/‖a‖, b/‖b‖)`. Zero for identical directions, 1 for orthogonal vectors, 2 for
 opposite. In this project, vectors are L2-normalised once at insert time, then distance is
 `1 − dot`. GloVe-25 uses angular distance.
+
+**Collection** — In the service API, a named container that holds vectors of a fixed
+dimension with a chosen metric and index type. Each collection maps to one index internally.
+Example: `POST /collections {"name": "images", "dim": 784, "metric": "l2", "index": "hnsw"}`.
+
+**Upsert** — An operation that inserts a new item or updates it if the id already exists.
+The current service only supports insert (duplicates raise an error). A production system
+would typically support upsert to allow corrections without delete-then-insert.

@@ -255,3 +255,61 @@ angular metric behaviour (GloVe not benchmarked); multi-threaded performance.
 **5. What does this benchmark not show?**
 Memory usage per index (only build time and query metrics); behaviour under concurrent
 load; the effect of different M values (only M=16 tested); disk I/O for persistence.
+
+---
+
+## Phase 7: Service and CLI
+
+### Decisions at the Start
+- Service supports flat and HNSW only; IVF excluded because it requires a train step (ADR-010)
+- Persistence: save entire collection on every write (O(n), acceptable for teaching project)
+- One lock per collection for write serialisation
+
+### What Was Built
+- `cli.py` — full CLI with `data download/verify`, `build`, `query`, `bench` commands
+- `service/app.py` — FastAPI routes for collections, vectors, queries, health
+- `service/models.py` — Pydantic request/response models
+- `service/store.py` — collection management with persistence and locking
+- Generic `save()`/`load()` wrappers in `persist.py`
+
+### How It Works (one concrete flow)
+A query request arrives at `POST /collections/images/query {"vector": [...], "k": 5}`:
+1. FastAPI validates the body against `QueryRequest` (Pydantic)
+2. `query_collection()` looks up the collection by name from the store
+3. The vector is converted to `np.float32` and checked for dimension match and finiteness
+4. `store.query()` calls `collection.index.search(vector, k)` — no lock needed for reads
+5. Results are paired with metadata and returned as `QueryResponse`
+
+### Key Files
+- `src/vecsearch/cli.py` — CLI entry point (also registered as `vecsearch` console script)
+- `src/vecsearch/service/app.py` — FastAPI app with middleware logging
+- `src/vecsearch/service/store.py` — collection lifecycle and persistence
+- `src/vecsearch/service/models.py` — request/response schemas
+- `tests/interface/test_service.py` — 20 contract tests
+- `tests/interface/test_cli.py` — 3 CLI tests
+
+### Owner Check — 5 Questions
+
+**1. Why does the service support flat and HNSW but not IVF?**
+IVF requires a training step (k-means on the base vectors) before the index can answer
+queries. This doesn't fit an insert-as-you-go API where vectors arrive one batch at a time.
+The user would need to know when "enough" vectors have arrived to trigger training.
+
+**2. What happens, step by step, when a query request arrives?**
+See "How It Works" above. Key point: reads don't acquire the collection lock, so queries
+are concurrent. Only writes (insert, delete) are serialised.
+
+**3. Why is every write saved immediately, and what does that cost?**
+Simplicity and durability: if the server crashes, no data is lost. The cost is O(n) per
+write because the entire index is re-serialised. At 20k vectors (Fashion-MNIST scale) this
+takes ~100ms; at 1M vectors it would be unacceptable.
+
+**4. Which errors can a client get, and what does each status code mean?**
+- 404: collection not found (GET/DELETE/POST vectors/query on nonexistent name)
+- 409: collection already exists (POST /collections with duplicate name)
+- 422: validation error (wrong dimension, NaN/Inf, empty items, ef on flat index)
+
+**5. What would you change to make this safe for many concurrent writers?**
+Replace the O(n) full-save with append-only writes (write-ahead log). Use a read-write
+lock instead of a mutex. Add an `asyncio.Lock` for the async endpoints. Consider
+sharding collections across workers with a shared store (Redis, PostgreSQL).
