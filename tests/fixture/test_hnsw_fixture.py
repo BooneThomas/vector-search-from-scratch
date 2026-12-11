@@ -56,6 +56,47 @@ class TestHNSWFixture:
         assert set(ids) == {4, 5, 6, 7}
 
 
+class TestHeuristicDropsRedundant:
+    """Hand-made 2-D case where heuristic provably drops a redundant neighbour.
+
+    Setup: query q=(0,0), candidates c1=(1,0), c2=(1.1,0), c3=(0,5).
+    c1 and c2 are almost in the same direction from q; c3 is far away in a
+    different direction. With M=2 and simple selection, we'd keep c1 and c2
+    (the two closest). With heuristic selection, c2 is closer to c1 (d=0.1)
+    than to q (d=1.1), so the heuristic drops c2 and instead keeps c3,
+    which provides diversity (a connection in a different direction).
+
+    Expected: heuristic keeps {c1, c3}, simple keeps {c1, c2}.
+    """
+
+    def test_heuristic_drops_cluster_mate(self) -> None:
+        idx = HNSWIndex(
+            dim=2, metric="l2", M=2, ef_construction=50, selection="heuristic", seed=42
+        )
+        q = np.array([0.0, 0.0], dtype=np.float32)
+        candidates = [
+            (1.0, 0),  # c1 at (1, 0)
+            (1.21, 1),  # c2 at (1.1, 0) — d(q,c2) = 1.1^2 = 1.21
+            (25.0, 2),  # c3 at (0, 5) — d(q,c3) = 25
+        ]
+        idx._vectors = np.array([[1, 0], [1.1, 0], [0, 5]], dtype=np.float32)
+        result = idx._select_heuristic(q, candidates, m=2)
+        assert 0 in result, "c1 should always be kept (closest)"
+        assert 2 in result, "c3 should be kept for diversity"
+        assert 1 not in result, "c2 should be dropped (redundant with c1)"
+
+    def test_simple_keeps_closest(self) -> None:
+        idx = HNSWIndex(dim=2, metric="l2", M=2, ef_construction=50, selection="simple", seed=42)
+        q = np.array([0.0, 0.0], dtype=np.float32)
+        candidates = [
+            (1.0, 0),  # c1
+            (1.21, 1),  # c2
+            (25.0, 2),  # c3
+        ]
+        result = idx._select_simple(q, candidates, m=2)
+        assert result == [0, 1], "Simple selection keeps the 2 closest"
+
+
 class TestHNSWInvariants:
     """Structural invariants after building a graph."""
 
