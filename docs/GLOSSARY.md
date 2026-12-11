@@ -23,6 +23,33 @@ Computed by `eval.measure_queries()`.
 **p95 latency** — The 95th percentile of per-query latency in milliseconds. 95% of queries
 complete within this time. Useful for understanding the worst-case user experience.
 
+**Proximity graph** — A graph where nodes are vectors and edges connect nodes that are
+close in the metric space. HNSW is a layered proximity graph: layer 0 connects nearby
+nodes densely, higher layers form sparse "express lanes" for fast navigation.
+
+**Greedy search** — A search that always moves to the closest unvisited neighbour. In
+HNSW, greedy search (beam width 1) is used on the upper layers to find a good starting
+point for the beam search on layer 0.
+
+**Beam search** — A search that keeps the `ef` best candidates instead of just one. On
+HNSW layer 0, beam search with `ef_search` candidates explores more of the graph,
+trading speed for recall.
+
+**Entry point** — The node where every search starts. In HNSW, it is the node with the
+highest layer. All queries begin at this node and descend through the layers.
+
+**ef (ef_search, ef_construction)** — The beam width. `ef_construction` controls how many
+candidates are considered during insert (more = better graph, slower build).
+`ef_search` controls the beam width during query (more = higher recall, slower search).
+
+**M** — The maximum number of connections per node per layer. Layer 0 uses M0 = 2*M. In
+this project, M=16 means each node connects to at most 16 neighbours on upper layers
+and 32 on layer 0.
+
+**Small world** — A graph where most nodes can be reached from any other in a small number
+of hops. HNSW achieves this by combining long-range connections (upper layers) with
+dense local connections (layer 0).
+
 **Angular distance** — A distance metric between vectors: `1 − cos(θ)`, equivalent to
 `1 − dot(a/‖a‖, b/‖b‖)`. Zero for identical directions, 1 for orthogonal vectors, 2 for
 opposite. In this project, vectors are L2-normalised once at insert time, then distance is

@@ -28,10 +28,10 @@
 - [x] `eval.py` (recall@k, QPS, latency, memory, environment)
 - [x] ADR-004 distance conventions
 
-## Phase 3: HNSW core with simple selection (≈90 min)
-- [ ] `hnsw.py`: level drawing, greedy descent, search_layer, insert, select_simple, search/search_batch
-- [ ] Docstrings referencing paper algorithm numbers
-- [ ] ADR-005 HNSW data structures and batching rule
+## Phase 3: HNSW core with simple selection (≈90 min) ✓
+- [x] `hnsw.py`: level drawing, greedy descent, search_layer, insert, select_simple, search/search_batch
+- [x] Docstrings referencing paper algorithm numbers
+- [x] ADR-005 HNSW data structures and batching rule
 
 ## Phase 4: Heuristic selection, persistence, parameter sweeps (≈60 min)
 - [ ] `select_heuristic` (algorithm 4) as switchable rule; ADR-006
