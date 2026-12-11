@@ -32,7 +32,7 @@ Er zijn ook vier extensies: filtered search (pre- vs post-filter), product quant
 en tombstone deletes met gemeten recall-degradatie.
 
 Alles is reproduceerbaar: `scripts/reproduce.sh` draait tests, benchmark en plots in
-één commando. 103 tests, ruff + mypy clean, 15 ADRs met afgewogen alternatieven.
+één commando. 105 tests, ruff + mypy clean, 15 ADRs met afgewogen alternatieven.
 
 ---
 
@@ -276,7 +276,7 @@ A: Vier lagen: (1) unit tests op kleine hand-berekende datasets (6 punten, beken
 (2) property tests met Hypothesis (als ef ≥ n, dan exact resultaat), (3) structurele
 invarianten (max degree, geen duplicaten, bereikbaarheid, determinisme), (4) data tests
 op echte datasets (recall-threshold). Plus: vergelijking met referentie-implementatie
-(hnswlib). In totaal 103 tests.
+(hnswlib). In totaal 105 tests.
 
 **V20: Hoe verhoudt dit project zich tot RAG systemen?**
 A: RAG (Retrieval-Augmented Generation) gebruikt vector search als retrieval-stap: tekst
@@ -343,7 +343,7 @@ uv run pytest -q
 uv run ruff check . && uv run mypy src
 # Verwacht: All checks passed, no issues found
 ```
-Zeg: "103 tests in vier lagen: unit, fixture, interface, en data tests op echte datasets."
+Zeg: "105 tests in vier lagen: unit, fixture, interface, en data tests op echte datasets."
 
 ### Stap 2: Quick benchmark (60 seconden)
 ```bash
@@ -486,7 +486,7 @@ EXTENSIES
 
 DRAAIEN
   uv sync --all-extras
-  uv run pytest                                # 103 tests
+  uv run pytest                                # 105 tests
   scripts/reproduce.sh --quick                 # 92s
   uv run uvicorn vecsearch.service.app:app     # API op :8000
 ```
