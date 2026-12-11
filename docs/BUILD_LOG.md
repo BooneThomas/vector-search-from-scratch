@@ -1184,7 +1184,7 @@ Systematic audit of every acceptance criterion from the PROJECT_PLAN.
 ### Phase 0: Setup and environment
 | Criterion | Result | Evidence |
 |-----------|--------|----------|
-| `pytest` → 1+ passed | **PASS** | 103 passed |
+| `pytest` → 1+ passed | **PASS** | 105 passed |
 | `ruff check .` clean | **PASS** | "All checks passed!" |
 | `ruff format --check .` clean | **PASS** | "43 files already formatted" (after fixing 4 bench files) |
 | `mypy src` clean | **PASS** | "no issues found in 17 source files" |
@@ -1271,7 +1271,9 @@ Systematic audit of every acceptance criterion from the PROJECT_PLAN.
 4. **STUDY_GUIDE**: Expanded from 196 to 500+ lines (pitch, 20 questions, exercises, cheat sheet)
 5. **BUILD_LOG**: Added 7 missing phase entries (Phases 2-5, 8-10) with owner checks
 6. **README**: Added showcase site link, Mermaid diagram, data attribution, limitations
-7. **GloVe-25 benchmark**: Rerun at 100k (in progress)
+7. **GloVe-25 benchmark**: Rerun at 100k (completed)
+8. **Parameter sweep**: 18 configs on 10k Fashion-MNIST (108 data points)
+9. **Test count**: Updated from 103 to 105 (2 new heuristic selection tests)
 
 ### Scope Cuts Reviewed
 | Cut | Location | Assessment |
