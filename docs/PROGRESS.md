@@ -77,7 +77,7 @@
 ## Phase 10: Final polish and study guide (≈75 min) ✓
 - [x] README with all sections (quick start, algorithms, benchmark, service, structure, Mermaid diagram, data attribution, limitations)
 - [x] `docs/STUDY_GUIDE.md` in Dutch (15 sections, 20 interview Q&A, pitch, exercises, cheat sheet)
-- [x] Clean clone verified (103 tests, ruff, format, mypy all pass)
+- [x] Clean clone verified (105 tests, ruff, format, mypy all pass)
 - [x] All docs reviewed: numbers vs result files verified
 - [x] "Found and NOT Removed" table (below)
 

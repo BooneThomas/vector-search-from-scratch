@@ -22,14 +22,14 @@
 - Added missing GLOSSARY terms (recall-QPS curve, Pareto front, warm-up queries)
 - Updated PROGRESS.md (stale entries about workflows not pushed, uv.lock)
 - Fixed export_site_data.py to handle non-benchmark result directories
-- Clean clone verified: 103 tests, ruff, format, mypy all pass
+- Clean clone verified: 105 tests, ruff, format, mypy all pass
 - Review pass audit written in BUILD_LOG (all criteria PASS except 2 documented PARTIALs)
 
 ### Still To Do
 - Wrap-up at 11:30 CET per BUILD_RULES.md §8
 
 ## Stats
-- 103 tests passing
+- 105 tests passing
 - 15 ADRs (all with "When I Would Choose Differently" sections)
 - ruff, mypy, format all clean
 - reproduce.sh --quick: ~92 seconds

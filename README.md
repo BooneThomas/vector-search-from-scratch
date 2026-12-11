@@ -18,7 +18,7 @@ git clone https://github.com/BooneThomas/vector-search-from-scratch
 cd vector-search-from-scratch
 uv sync --all-extras
 
-# Run tests (103 tests, ~80 seconds)
+# Run tests (105 tests, ~2 minutes)
 uv run pytest
 
 # Download datasets

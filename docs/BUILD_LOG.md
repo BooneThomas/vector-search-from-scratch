@@ -470,7 +470,7 @@ per list) which is better for disk-based indexes.
 1. Creates `.venv` with Python 3.12 via uv
 2. `uv sync --all-extras` installs all dependencies from pinned versions
 3. `ruff check . && ruff format --check . && mypy src` — lint and types
-4. `pytest -m "not data"` — 103 tests (skips data-dependent tests in CI)
+4. `pytest -m "not data"` — 105 tests (skips data-dependent tests in CI)
 5. `python bench/run_benchmark.py --config bench/configs/quick.json` — synthetic benchmark
 6. Reports total time (92s on this machine)
 
@@ -607,7 +607,7 @@ Python in the browser.
 
 ### Results
 - `reproduce.sh --quick` succeeds from clean state
-- 103 tests passing, ruff + mypy clean
+- 105 tests passing, ruff + mypy clean
 - Study guide covers all 15 phases and extensions
 
 ### Deviations From the Plan
@@ -1177,7 +1177,7 @@ Systematic audit of every acceptance criterion from the PROJECT_PLAN.
 | Criterion | Result | Evidence |
 |-----------|--------|----------|
 | Flat recall@10 = 1.0 on Fashion-MNIST | **PASS** | Verified: recall=1.0 on 20k subset |
-| All fixture tests pass | **PASS** | 103 tests passing |
+| All fixture tests pass | **PASS** | 105 tests passing |
 
 ### Phase 3: HNSW core
 | Criterion | Result | Evidence |
@@ -1225,7 +1225,7 @@ Systematic audit of every acceptance criterion from the PROJECT_PLAN.
 ### Phase 8: Hardening and reproducibility
 | Criterion | Result | Evidence |
 |-----------|--------|----------|
-| `reproduce.sh --quick` succeeds from clean clone | **PASS** | 92s, 103 passed (verified in /home/participant/test-clone) |
+| `reproduce.sh --quick` succeeds from clean clone | **PASS** | 167s, 105 passed (re-verified in clean clone) |
 | Every error case has a test | **PASS** | Tests verify error messages |
 
 ### Phase 9: Showcase site
@@ -1238,7 +1238,7 @@ Systematic audit of every acceptance criterion from the PROJECT_PLAN.
 ### Phase 10: Final polish and study guide
 | Criterion | Result | Evidence |
 |-----------|--------|----------|
-| Clean-clone README commands succeed | **PASS** | Verified in clean clone (103 tests, lint, types) |
+| Clean-clone README commands succeed | **PASS** | Verified in clean clone (105 tests, lint, types) |
 | Every number traceable to result file | **PASS** | Spot-checked all numbers in README and STUDY_GUIDE |
 
 ### Fixes Applied During Review
