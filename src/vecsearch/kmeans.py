@@ -27,7 +27,9 @@ def kmeans_plus_plus_init(
     for c in range(1, k):
         dists = compute_distances(data, centroids[:c], metric)  # (n, c)
         min_dists = dists.min(axis=1)  # (n,)
-        probs = min_dists / min_dists.sum()
+        np.maximum(min_dists, 0.0, out=min_dists)
+        total = min_dists.sum()
+        probs = np.ones(n, dtype=np.float32) / n if total <= 0 else min_dists / total
         idx = rng.choice(n, p=probs)
         centroids[c] = data[idx]
 

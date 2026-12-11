@@ -1,0 +1,26 @@
+{
+    "name": "glove-25",
+    "description": "GloVe-25 benchmark (20k vectors, angular)",
+    "datasets": ["glove-25"],
+    "dataset_configs": {
+        "glove-25": {
+            "n_base": 20000,
+            "n_queries": 1000,
+            "metric": "angular"
+        }
+    },
+    "k": 10,
+    "n_repeats": 3,
+    "n_warmup": 100,
+    "methods": {
+        "own": [
+            {"name": "flat", "type": "flat"},
+            {"name": "hnsw_simple", "type": "hnsw", "params": {"M": 16, "ef_construction": 100, "selection": "simple", "seed": 42}, "search_params": [{"ef_search": 10}, {"ef_search": 20}, {"ef_search": 40}, {"ef_search": 80}, {"ef_search": 160}]},
+            {"name": "hnsw_heuristic", "type": "hnsw", "params": {"M": 16, "ef_construction": 100, "selection": "heuristic", "seed": 42}, "search_params": [{"ef_search": 10}, {"ef_search": 20}, {"ef_search": 40}, {"ef_search": 80}, {"ef_search": 160}]},
+            {"name": "ivf", "type": "ivf", "params": {"seed": 42}, "search_params": [{"nprobe": 1}, {"nprobe": 2}, {"nprobe": 4}, {"nprobe": 8}, {"nprobe": 16}, {"nprobe": 32}]}
+        ],
+        "reference": [
+            {"name": "hnswlib", "type": "hnswlib", "params": {"M": 16, "ef_construction": 100, "random_seed": 42}, "search_params": [{"ef": 10}, {"ef": 20}, {"ef": 40}, {"ef": 80}, {"ef": 160}]}
+        ]
+    }
+}
