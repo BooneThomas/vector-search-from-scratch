@@ -1,5 +1,7 @@
 # Vector Search from Scratch
 
+> **Showcase site:** [boonethomas.github.io/vector-search-from-scratch](https://boonethomas.github.io/vector-search-from-scratch/) *(after GitHub Pages is enabled)*
+
 Pure-Python implementations of **flat** (exact), **HNSW** (Hierarchical Navigable Small
 World), **IVF-Flat** (Inverted File) and **Product Quantisation** (PQ) indexes for
 approximate nearest neighbour search. Benchmarked against
@@ -164,6 +166,22 @@ scripts/reproduce.sh
 - [STUDY_GUIDE.md](docs/STUDY_GUIDE.md) — interview preparation (Dutch)
 - [GLOSSARY.md](docs/GLOSSARY.md) — terms and definitions
 - [decisions/](docs/decisions/) — Architecture Decision Records (ADR-001–015)
+
+## Data attribution
+
+- **Fashion-MNIST**: Zalando Research ([MIT License](https://github.com/zalandoresearch/fashion-mnist/blob/master/LICENSE)).
+  Xiao, Han, Kashif Rasul, and Roland Vollgraf. "Fashion-MNIST: a Novel Image Dataset for Benchmarking Machine Learning Algorithms." arXiv:1708.07747.
+- **GloVe-25**: Stanford NLP ([Public Domain Dedication and License](https://opendatacommons.org/licenses/pddl/)).
+  Jeffrey Pennington, Richard Socher, and Christopher D. Manning. "GloVe: Global Vectors for Word Representation." EMNLP 2014.
+- Both datasets obtained via [ann-benchmarks.com](http://ann-benchmarks.com/).
+
+## Limitations
+
+- Pure Python + NumPy: 3–4× slower than C++ (hnswlib) on 784-D data, 13× on 25-D.
+- Benchmarked on 20k vectors (Fashion-MNIST) and 100k vectors (GloVe-25); no results above 100k.
+- No FAISS comparison (incompatible with NumPy 2.x).
+- No multi-threaded benchmarks; all measurements single-threaded on a shared cloud VM.
+- Service persistence is O(n) per write; not crash-safe.
 
 ## License
 
