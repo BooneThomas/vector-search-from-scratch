@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vector Search from Scratch</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <h1>Vector Search from Scratch</h1>
+        <p class="subtitle">Flat, HNSW and IVF-Flat indexes implemented in pure Python</p>
+    </header>
+
+    <nav>
+        <a href="#hnsw-demo">How HNSW Works</a>
+        <a href="#benchmark">Benchmark</a>
+        <a href="#about">About</a>
+    </nav>
+
+    <main>
+        <!-- HNSW Demo Section -->
+        <section id="hnsw-demo">
+            <h2>How HNSW Works</h2>
+            <p>
+                HNSW (Hierarchical Navigable Small World) is a graph-based approximate
+                nearest neighbour algorithm. It builds a layered graph where upper layers
+                act as "express lanes" and the bottom layer connects nearby nodes densely.
+            </p>
+
+            <div class="demo-controls">
+                <div class="control-group">
+                    <label for="query-select">Query:</label>
+                    <select id="query-select">
+                        <option value="0">Query 1</option>
+                        <option value="1">Query 2</option>
+                        <option value="2">Query 3</option>
+                        <option value="3">Query 4</option>
+                        <option value="4">Query 5</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label for="ef-select">ef_search:</label>
+                    <select id="ef-select">
+                        <option value="1">1</option>
+                        <option value="5" selected>5</option>
+                        <option value="20">20</option>
+                    </select>
+                </div>
+                <button id="play-btn">Play Search</button>
+            </div>
+
+            <div class="demo-container">
+                <svg id="hnsw-svg" viewBox="-5 -5 10 10" preserveAspectRatio="xMidYMid meet">
+                    <!-- Graph edges -->
+                    <g id="edges-group"></g>
+                    <!-- Points -->
+                    <g id="points-group"></g>
+                    <!-- Search path -->
+                    <g id="search-group"></g>
+                    <!-- Query point -->
+                    <g id="query-group"></g>
+                </svg>
+                <div class="demo-info">
+                    <div id="demo-stats">
+                        <p>Select a query and ef_search, then click Play.</p>
+                    </div>
+                    <div class="legend">
+                        <div class="legend-item">
+                            <span class="dot dot-point"></span> Index point
+                        </div>
+                        <div class="legend-item">
+                            <span class="dot dot-query"></span> Query
+                        </div>
+                        <div class="legend-item">
+                            <span class="dot dot-result"></span> Returned result
+                        </div>
+                        <div class="legend-item">
+                            <span class="dot dot-truth"></span> True nearest
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Benchmark Section -->
+        <section id="benchmark">
+            <h2>Benchmark Results</h2>
+            <p>
+                Fashion-MNIST, 20,000 vectors (784 dimensions), L2 distance.
+                Single-threaded, 3 repeats, 100 warm-up queries.
+            </p>
+
+            <div class="chart-container">
+                <svg id="benchmark-svg" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid meet">
+                </svg>
+            </div>
+
+            <div class="limitations-box">
+                <h3>Limitations</h3>
+                <ul>
+                    <li>Shared cloud VM — absolute QPS varies with load</li>
+                    <li>20k subset, not full 60k Fashion-MNIST</li>
+                    <li>FAISS not benchmarked (NumPy 2.x incompatibility)</li>
+                    <li>Pure Python — C++ libraries have lower overhead</li>
+                    <li>Single-threaded only</li>
+                </ul>
+            </div>
+
+            <div id="results-table-container">
+                <h3>Results Table</h3>
+                <table id="results-table">
+                    <thead>
+                        <tr>
+                            <th>Method</th>
+                            <th>Params</th>
+                            <th>Recall@10</th>
+                            <th>QPS</th>
+                            <th>p50 (ms)</th>
+                            <th>p95 (ms)</th>
+                            <th>Build (s)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="results-tbody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- About Section -->
+        <section id="about">
+            <h2>About</h2>
+            <p>
+                This project implements three vector search algorithms from scratch in
+                Python: exact flat search, HNSW (Hierarchical Navigable Small World),
+                and IVF-Flat (Inverted File with flat quantiser). It includes a benchmark
+                suite comparing against hnswlib and FAISS, a FastAPI service, and a CLI.
+            </p>
+            <p>
+                Built as a learning project to understand how vector databases work internally.
+            </p>
+            <ul>
+                <li><a href="https://github.com/BooneThomas/vector-search-from-scratch">Repository</a></li>
+                <li><a href="https://github.com/BooneThomas/vector-search-from-scratch/blob/main/README.md">README</a></li>
+                <li><a href="https://github.com/BooneThomas/vector-search-from-scratch/blob/main/docs/BENCHMARK.md">Benchmark Details</a></li>
+            </ul>
+        </section>
+    </main>
+
+    <footer>
+        <p>Vector Search from Scratch — Thomas Boone</p>
+    </footer>
+
+    <script src="app.js"></script>
+</body>
+</html>

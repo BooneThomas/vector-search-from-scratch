@@ -14,3 +14,4 @@ Decisions taken during the build that were not settled by the plan. The owner sh
 | 8 | Benchmark design | Custom runner, single-threaded, matched params | ann-benchmarks Docker | ADR-008 | Low |
 | 9 | Persistence format | meta.json + arrays.npz per index | Pickle | ADR-009 | Medium |
 | 10 | Service scope | Flat + HNSW only; IVF via CLI | All three in API | ADR-010 | Low |
+| 11 | Static site | Vanilla HTML/CSS/JS, inline SVG | React SPA or D3 | ADR-011 | Low |

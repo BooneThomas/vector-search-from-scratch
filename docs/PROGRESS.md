@@ -65,13 +65,15 @@
 - [x] `scripts/reproduce.sh` (quick: 88s, full: ~15 min)
 - [x] All pins verified; CI commands pass locally (ruff, mypy, pytest, benchmark)
 
-## Phase 9: Showcase site for GitHub Pages (≈40 min)
-- [ ] Optional trace callback in `hnsw.search`
-- [ ] `bench/export_site_data.py`
-- [ ] `site/index.html`, `style.css`, `charts.js`, `app.js`
-- [ ] `.github/workflows/pages.yml`
-- [ ] ADR-011 static site
-- [ ] Owner: Settings → Pages → Source: GitHub Actions; make repo public; run "pages" workflow; open https://boonethomas.github.io/vector-search-from-scratch/
+## Phase 9: Showcase site for GitHub Pages (≈40 min) ✓
+- [x] Trace callback already in `hnsw.search` (from Phase 3)
+- [x] `bench/export_site_data.py` (benchmark summary + 2D HNSW demo with traces)
+- [x] `site/index.html`, `style.css`, `app.js` (vanilla JS, no dependencies)
+- [x] `site/data/benchmark_summary.json`, `site/data/hnsw_demo.json`
+- [x] `.github/workflows/pages.yml` (file on disk; not pushed — token lacks `workflow` scope)
+- [x] ADR-011 static site
+- [ ] Owner: push `.github/workflows/pages.yml` with workflow-scoped token
+- [ ] Owner: Settings → Pages → Source: GitHub Actions; make repo public
 - [ ] Owner: check the page on laptop and phone; take two screenshots for README
 
 ## Phase 10: Final polish and study guide (≈75 min)
