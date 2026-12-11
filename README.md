@@ -44,6 +44,28 @@ Implements algorithms 1–5 from [Malkov & Yashunin (2018)](https://arxiv.org/ab
 - Both **simple** and **heuristic** neighbour selection (Algorithm 3 and 4)
 - Parameters: `M=16`, `ef_construction=100`, `ef_search` adjustable at query time
 
+```mermaid
+graph TD
+    subgraph "Layer 2 (~75 nodes)"
+        EP((entry point))
+    end
+    subgraph "Layer 1 (~1,200 nodes)"
+        L1A(( )) --- L1B(( )) --- L1C(( ))
+    end
+    subgraph "Layer 0 (20,000 nodes)"
+        L0A(( )) --- L0B(( )) --- L0C(( )) --- L0D(( )) --- L0E(( ))
+    end
+    EP -->|greedy ef=1| L1B
+    L1B -->|greedy ef=1| L0C
+    L0C -->|beam search ef_search| L0D
+    style EP fill:#e74c3c,color:white
+    style L0D fill:#2ecc71,color:white
+```
+
+A query starts at the **entry point** on the top layer. Greedy descent (beam width 1)
+finds a good starting node, then beam search on layer 0 explores `ef_search` candidates
+to find the k nearest neighbours.
+
 ### IVF-Flat
 Inverted file index with flat quantisation:
 - k-means++ initialization, Lloyd iterations with empty-cluster re-seeding
