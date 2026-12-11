@@ -164,7 +164,7 @@ uv run python bench/run_benchmark.py --config bench/configs/quick.json
 # Full Fashion-MNIST (~15 minutes)
 uv run python bench/run_benchmark.py --config bench/configs/full.json --dataset fashion-mnist
 
-# GloVe-25 (~5 minutes)
+# GloVe-25 (~18 minutes)
 uv run python bench/run_benchmark.py --config bench/configs/glove.json --dataset glove-25
 
 # Generate plots
@@ -176,5 +176,7 @@ uv run python bench/profile_hnsw.py
 
 ## Plots
 
-- `bench/results/fashion-mnist/fashion-mnist_recall_vs_qps.png` — recall@10 vs QPS (log scale)
-- `bench/results/fashion-mnist/fashion-mnist_build_time.png` — index build times
+- `bench/results/fashion-mnist/fashion-mnist_recall_vs_qps.png` — Fashion-MNIST recall@10 vs QPS (log scale)
+- `bench/results/fashion-mnist/fashion-mnist_build_time.png` — Fashion-MNIST index build times
+- `bench/results/glove-25/glove-25_recall_vs_qps.png` — GloVe-25 recall@10 vs QPS (log scale)
+- `bench/results/glove-25/glove-25_build_time.png` — GloVe-25 index build times
