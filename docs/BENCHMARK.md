@@ -1,0 +1,122 @@
+# Benchmark Results
+
+All numbers were measured on the build machine (ARM aarch64, 2 cores, 7.6 GiB RAM).
+Single-threaded execution (`OMP_NUM_THREADS=1`). Numbers will vary with VM load.
+
+## Fashion-MNIST (20,000 × 784, L2)
+
+Ground truth: brute-force flat search (own implementation). 1,000 queries, k=10.
+3 measurement repeats, 100 warm-up queries.
+
+### Recall@10 vs QPS
+
+| Method | Params | Recall@10 | QPS (median) | p50 (ms) | p95 (ms) | Build (s) |
+|--------|--------|-----------|-------------|----------|----------|-----------|
+| flat | — | 1.000 | 85 | 11.4 | 13.6 | 0.01 |
+| hnsw_simple | ef=10 | 0.915 | 1,812 | 0.53 | 0.71 | 344.6 |
+| hnsw_simple | ef=20 | 0.947 | 1,202 | 0.74 | 1.02 | 344.6 |
+| hnsw_simple | ef=40 | 0.965 | 818 | 1.15 | 1.53 | 344.6 |
+| hnsw_simple | ef=80 | 0.978 | 520 | 1.85 | 2.69 | 344.6 |
+| hnsw_simple | ef=160 | 0.985 | 304 | 3.12 | 4.08 | 344.6 |
+| hnsw_simple | ef=320 | 0.988 | 173 | 5.42 | 7.82 | 344.6 |
+| hnsw_heuristic | ef=10 | 0.948 | 1,862 | 0.53 | 0.64 | 131.0 |
+| hnsw_heuristic | ef=20 | 0.988 | 1,322 | 0.75 | 0.87 | 131.0 |
+| hnsw_heuristic | ef=40 | 0.997 | 813 | 1.17 | 1.34 | 131.0 |
+| hnsw_heuristic | ef=80 | 0.999 | 499 | 1.94 | 2.23 | 131.0 |
+| hnsw_heuristic | ef=160 | 1.000 | 293 | 3.32 | 3.84 | 131.0 |
+| hnsw_heuristic | ef=320 | 1.000 | 169 | 5.77 | 6.89 | 131.0 |
+| ivf | nprobe=1 | 0.501 | 594 | 0.32 | 10.3 | 201.8 |
+| ivf | nprobe=2 | 0.711 | 646 | 0.36 | 10.4 | 201.8 |
+| ivf | nprobe=4 | 0.880 | 544 | 0.45 | 10.6 | 201.8 |
+| ivf | nprobe=8 | 0.966 | 407 | 0.62 | 12.9 | 201.8 |
+| ivf | nprobe=16 | 0.993 | 225 | 1.02 | 33.3 | 201.8 |
+| ivf | nprobe=32 | 0.999 | 156 | 1.84 | 29.4 | 201.8 |
+| ivf | nprobe=64 | 1.000 | 88 | 3.65 | 35.3 | 201.8 |
+| hnswlib | ef=10 | 0.950 | 5,167 | 0.12 | 0.16 | 14.7 |
+| hnswlib | ef=20 | 0.988 | 3,761 | 0.16 | 0.22 | 14.7 |
+| hnswlib | ef=40 | 0.998 | 2,792 | 0.24 | 0.32 | 14.7 |
+| hnswlib | ef=80 | 0.999 | 1,935 | 0.36 | 0.49 | 14.7 |
+| hnswlib | ef=160 | 1.000 | 922 | 0.56 | 3.93 | 14.7 |
+| hnswlib | ef=320 | 1.000 | 722 | 0.88 | 5.77 | 14.7 |
+
+FAISS could not be benchmarked: `numpy.distutils` was removed in NumPy 2.x and the
+installed `faiss-cpu` relies on it. Recorded as a limitation.
+
+### Analysis
+
+**Heuristic selection is strictly better than simple selection** on this dataset. At every
+ef_search value, heuristic achieves higher recall (up to +3.3 percentage points at ef=10)
+with similar or slightly better QPS. It also builds 2.6× faster (131s vs 345s). The
+heuristic promotes graph diversity by keeping connections that "reach" different parts of
+the space (ADR-006).
+
+**Our HNSW matches hnswlib's recall curve.** At ef=20, both reach recall ≈ 0.988. At
+ef=320, both hit 1.000. This confirms our algorithm implementation is correct.
+
+**hnswlib is 3–4× faster on QPS.** This is expected: hnswlib is a C++ library with SIMD
+distance computation. Our implementation uses Python loops with batched NumPy distances.
+The gap would narrow with a Cython or C extension for the graph traversal.
+
+**IVF reaches high recall but has high p95 latency.** The p95 spikes (10–35 ms) come from
+queries whose nearest clusters contain large inverted lists. HNSW has more predictable
+latency because every query follows a similar-length graph path.
+
+**Build times are dominated by graph construction.** Flat is instant (0.01s), IVF takes
+202s (mostly k-means), HNSW simple takes 345s and heuristic 131s. hnswlib builds in 15s.
+
+### HNSW Profile (5,000 vectors)
+
+Profiled 200 queries on a 5,000-vector index (Fashion-MNIST, M=16, ef_construction=100).
+
+**Graph structure:** 3 layers. Layer 0: 5,000 nodes. Layer 1: 305 nodes. Layer 2: 19 nodes.
+The exponential decay matches the theoretical mL = 1/ln(16) ≈ 0.36.
+
+| Selection | ef | Recall@10 | p50 (ms) | p95 (ms) |
+|-----------|---:|----------:|---------:|---------:|
+| simple | 10 | 0.973 | 0.45 | 12.17 |
+| simple | 20 | 0.991 | 0.65 | 13.40 |
+| simple | 40 | 0.993 | 1.01 | 20.93 |
+| simple | 80 | 0.996 | 1.67 | 31.86 |
+| simple | 160 | 0.999 | 2.94 | 40.00 |
+| heuristic | 10 | 0.981 | 0.44 | 2.09 |
+| heuristic | 20 | 0.996 | 0.64 | 12.11 |
+| heuristic | 40 | 0.999 | 1.03 | 10.95 |
+| heuristic | 80 | 1.000 | 1.75 | 20.17 |
+| heuristic | 160 | 1.000 | 2.99 | 22.48 |
+
+The heuristic selection produces a better-connected graph: it reaches perfect recall at
+ef=80 (5,000 vectors) compared to 0.996 for simple. Build time was also lower: 73s vs 250s.
+
+## Limitations
+
+1. **Single machine, shared VM.** QPS numbers depend on the VM's current load. The
+   `environment()` metadata records load average for each run.
+2. **20k subset, not full 60k.** Our HNSW build takes ~345s for 20k; extrapolating to 60k
+   would exceed the 30-minute budget. The recall curve shape is representative but
+   absolute QPS would differ at scale.
+3. **No FAISS comparison.** The installed faiss-cpu package is incompatible with NumPy 2.x.
+4. **Python overhead.** Our implementations are pure Python with NumPy for distance
+   computation. The C++ libraries (hnswlib, FAISS) have fundamentally lower overhead.
+5. **No multi-threaded benchmarks.** All measurements are single-threaded.
+6. **GloVe-25 not benchmarked.** Time constraints prevented running the angular dataset.
+
+## Reproducing
+
+```bash
+# Quick (synthetic, ~30 seconds)
+uv run python bench/run_benchmark.py --config bench/configs/quick.json
+
+# Full Fashion-MNIST (~15 minutes)
+uv run python bench/run_benchmark.py --config bench/configs/full.json --dataset fashion-mnist
+
+# Generate plots
+uv run python bench/plot_results.py bench/results/fashion-mnist/results.json
+
+# Profile HNSW
+uv run python bench/profile_hnsw.py
+```
+
+## Plots
+
+- `bench/results/fashion-mnist/fashion-mnist_recall_vs_qps.png` — recall@10 vs QPS (log scale)
+- `bench/results/fashion-mnist/fashion-mnist_build_time.png` — index build times

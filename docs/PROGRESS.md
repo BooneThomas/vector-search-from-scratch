@@ -42,12 +42,14 @@
 - [x] `kmeans.py` (k-means++, Lloyd, empty-cluster handling)
 - [x] `ivf.py` (train, add, search with nprobe), persistence; ADR-007
 
-## Phase 6: Benchmark (≈75 min)
-- [ ] `bench/run_benchmark.py`, `bench/plot_results.py`, `bench/profile_hnsw.py`, configs
-- [ ] Budget check, full run Fashion-MNIST, then GloVe-25
-- [ ] Profile 200 own-HNSW queries
-- [ ] `docs/BENCHMARK.md`
-- [ ] ADR-008 benchmark method
+## Phase 6: Benchmark (≈75 min) ✓
+- [x] `bench/run_benchmark.py`, `bench/plot_results.py`, `bench/profile_hnsw.py`, configs
+- [x] Budget check (5k vectors = 73s), full run Fashion-MNIST 20k
+- [ ] GloVe-25 (skipped — time constraint; recorded as limitation)
+- [x] Profile 200 own-HNSW queries (simple and heuristic)
+- [x] `docs/BENCHMARK.md` with real numbers
+- [x] ADR-008 benchmark design
+- [x] FAISS incompatible with NumPy 2.x (numpy.distutils removed); recorded as limitation
 
 ## Phase 7: Service and CLI (≈45 min)
 - [ ] `cli.py` with commands

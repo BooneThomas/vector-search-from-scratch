@@ -11,4 +11,5 @@ Decisions taken during the build that were not settled by the plan. The owner sh
 | 5 | HNSW data structures | Python lists + batched distances | CSR arrays from the start | ADR-005 | Medium (rewrite graph code) |
 | 6 | Neighbour selection | Both simple + heuristic, switchable | Only heuristic | ADR-006 | Low |
 | 7 | k-means and IVF params | nlist=4*sqrt(n), sample=50*nlist, 25 iter | Fixed nlist | ADR-007 | Low |
+| 8 | Benchmark design | Custom runner, single-threaded, matched params | ann-benchmarks Docker | ADR-008 | Low |
 | 9 | Persistence format | meta.json + arrays.npz per index | Pickle | ADR-009 | Medium |
