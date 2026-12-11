@@ -50,8 +50,13 @@ def plot_recall_vs_qps(results: list[dict], dataset: str, out_dir: Path) -> None
         colour = COLOURS_OWN[i % len(COLOURS_OWN)]
         marker = MARKERS[i % len(MARKERS)]
         ax.plot(
-            recalls, qps_vals, marker=marker, color=colour,
-            label=name, linewidth=2, markersize=8,
+            recalls,
+            qps_vals,
+            marker=marker,
+            color=colour,
+            label=name,
+            linewidth=2,
+            markersize=8,
         )
 
     for i, name in enumerate(ref_methods):
@@ -60,8 +65,16 @@ def plot_recall_vs_qps(results: list[dict], dataset: str, out_dir: Path) -> None
         qps_vals = [r["qps_median"] for r in pts]
         colour = COLOURS_REF[i % len(COLOURS_REF)]
         marker = MARKERS[(len(own_methods) + i) % len(MARKERS)]
-        ax.plot(recalls, qps_vals, marker=marker, color=colour, label=name,
-                linewidth=2, markersize=8, linestyle="--")
+        ax.plot(
+            recalls,
+            qps_vals,
+            marker=marker,
+            color=colour,
+            label=name,
+            linewidth=2,
+            markersize=8,
+            linestyle="--",
+        )
 
     ax.set_xlabel("Recall@10", fontsize=12)
     ax.set_ylabel("QPS (queries/sec)", fontsize=12)
@@ -88,12 +101,23 @@ def plot_build_time(results: list[dict], dataset: str, out_dir: Path) -> None:
     fig, ax = plt.subplots(figsize=(8, 5))
     names = list(seen.keys())
     times = [seen[n] for n in names]
-    bars = ax.bar(names, times, color=["#1f77b4", "#2ca02c", "#d62728", "#9467bd",
-                                        "#ff7f0e", "#8c564b", "#e377c2"][:len(names)])
+    bars = ax.bar(
+        names,
+        times,
+        color=["#1f77b4", "#2ca02c", "#d62728", "#9467bd", "#ff7f0e", "#8c564b", "#e377c2"][
+            : len(names)
+        ],
+    )
 
     for bar, t in zip(bars, times, strict=False):
-        ax.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 0.5,
-                f"{t:.1f}s", ha="center", va="bottom", fontsize=9)
+        ax.text(
+            bar.get_x() + bar.get_width() / 2,
+            bar.get_height() + 0.5,
+            f"{t:.1f}s",
+            ha="center",
+            va="bottom",
+            fontsize=9,
+        )
 
     ax.set_ylabel("Build time (seconds)", fontsize=12)
     ax.set_title(f"Index Build Time — {dataset}", fontsize=14)

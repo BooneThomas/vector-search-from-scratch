@@ -42,3 +42,11 @@ Option B. Custom benchmark runner (`bench/run_benchmark.py`) with:
 - Benchmarks take 15–30 min on this hardware. The flock guard prevents accidental parallel runs.
 - Results are deterministic given the same seed and hardware, but absolute QPS varies
   with VM load. The `environment()` metadata captures load average and hardware.
+
+## When I Would Choose Differently
+
+If the project targeted a production audience rather than learning, I would use the
+ann-benchmarks Docker framework (Option A) for wider comparability: its results are
+directly comparable with the leaderboard. I would also add multi-threaded benchmarks
+and batch query measurements, since those reflect real deployment patterns. For more
+than two datasets, a configuration DSL or YAML would scale better than hand-written JSON.

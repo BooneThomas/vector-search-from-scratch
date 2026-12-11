@@ -41,3 +41,11 @@ Data comes from two JSON files exported by `bench/export_site_data.py`:
 - Colours are never the only information carrier: the legend labels each method,
   and the results table provides exact numbers.
 - Relative paths only (served under `/vector-search-from-scratch/`).
+
+## When I Would Choose Differently
+
+If the site had more than three interactive sections — for example, a live query
+playground or parameter tuning interface — a React/Svelte SPA (Option B) would repay
+the build-step cost through component reuse and state management. For complex charts
+with interactions like brushing and zoom, D3.js (Option C) would be worth the
+dependency. The vanilla approach works here because the site is small and static.

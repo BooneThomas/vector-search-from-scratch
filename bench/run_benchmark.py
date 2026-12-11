@@ -68,13 +68,15 @@ def run_own_method(
         ids_list, _ = idx.search_batch(queries, k)
         rec = recall_at_k(ids_list, gt, k)
 
-        results.append({
-            "method": method["name"],
-            "params": "{}",
-            "recall_at_10": rec,
-            "build_time_s": build_time,
-            **qm,
-        })
+        results.append(
+            {
+                "method": method["name"],
+                "params": "{}",
+                "recall_at_10": rec,
+                "build_time_s": build_time,
+                **qm,
+            }
+        )
 
     elif mtype == "hnsw":
         t0 = time.perf_counter()
@@ -92,13 +94,15 @@ def run_own_method(
             ids_list, _ = idx.search_batch(queries, k, ef_search=ef)
             rec = recall_at_k(ids_list, gt, k)
 
-            results.append({
-                "method": method["name"],
-                "params": json.dumps(sp),
-                "recall_at_10": rec,
-                "build_time_s": build_time,
-                **qm,
-            })
+            results.append(
+                {
+                    "method": method["name"],
+                    "params": json.dumps(sp),
+                    "recall_at_10": rec,
+                    "build_time_s": build_time,
+                    **qm,
+                }
+            )
 
     elif mtype == "ivf":
         nlist = params.get("nlist", round(4 * math.sqrt(len(base))))
@@ -120,13 +124,15 @@ def run_own_method(
             ids_list, _ = idx.search_batch(queries, k, nprobe=nprobe)
             rec = recall_at_k(ids_list, gt, k)
 
-            results.append({
-                "method": method["name"],
-                "params": json.dumps(sp),
-                "recall_at_10": rec,
-                "build_time_s": build_time,
-                **qm,
-            })
+            results.append(
+                {
+                    "method": method["name"],
+                    "params": json.dumps(sp),
+                    "recall_at_10": rec,
+                    "build_time_s": build_time,
+                    **qm,
+                }
+            )
 
     return results
 
@@ -176,13 +182,15 @@ def run_hnswlib_method(
         ids_list = [row.tolist() for row in labels]
         rec = recall_at_k(ids_list, gt, k)
 
-        results.append({
-            "method": method["name"],
-            "params": json.dumps(sp),
-            "recall_at_10": rec,
-            "build_time_s": build_time,
-            **qm,
-        })
+        results.append(
+            {
+                "method": method["name"],
+                "params": json.dumps(sp),
+                "recall_at_10": rec,
+                "build_time_s": build_time,
+                **qm,
+            }
+        )
 
     return results
 
@@ -230,8 +238,11 @@ def run_faiss_method(
                 return ids_r[0].tolist(), dists_r[0]
 
             qm = measure_queries(
-                search_fn, queries_norm, k,
-                n_warmup=n_warmup, n_repeats=n_repeats,
+                search_fn,
+                queries_norm,
+                k,
+                n_warmup=n_warmup,
+                n_repeats=n_repeats,
             )
 
             idx.hnsw.efSearch = ef
@@ -239,13 +250,15 @@ def run_faiss_method(
             ids_list = [row.tolist() for row in ids_all]
             rec = recall_at_k(ids_list, gt, k)
 
-            results.append({
-                "method": method["name"],
-                "params": json.dumps(sp),
-                "recall_at_10": rec,
-                "build_time_s": build_time,
-                **qm,
-            })
+            results.append(
+                {
+                    "method": method["name"],
+                    "params": json.dumps(sp),
+                    "recall_at_10": rec,
+                    "build_time_s": build_time,
+                    **qm,
+                }
+            )
 
     elif mtype == "faiss_ivf":
         nlist = round(4 * math.sqrt(len(base)))
@@ -265,8 +278,11 @@ def run_faiss_method(
                 return ids_r[0].tolist(), dists_r[0]
 
             qm = measure_queries(
-                search_fn, queries_norm, k,
-                n_warmup=n_warmup, n_repeats=n_repeats,
+                search_fn,
+                queries_norm,
+                k,
+                n_warmup=n_warmup,
+                n_repeats=n_repeats,
             )
 
             idx.nprobe = nprobe
@@ -274,13 +290,15 @@ def run_faiss_method(
             ids_list = [row.tolist() for row in ids_all]
             rec = recall_at_k(ids_list, gt, k)
 
-            results.append({
-                "method": method["name"],
-                "params": json.dumps(sp),
-                "recall_at_10": rec,
-                "build_time_s": build_time,
-                **qm,
-            })
+            results.append(
+                {
+                    "method": method["name"],
+                    "params": json.dumps(sp),
+                    "recall_at_10": rec,
+                    "build_time_s": build_time,
+                    **qm,
+                }
+            )
 
     return results
 
@@ -370,7 +388,14 @@ def run_benchmark(
             print(f"  Running {method['name']}...")
             t0 = time.perf_counter()
             results = run_own_method(
-                method, base, q_vecs, gt, metric, k, n_repeats, n_warmup,
+                method,
+                base,
+                q_vecs,
+                gt,
+                metric,
+                k,
+                n_repeats,
+                n_warmup,
             )
             elapsed = time.perf_counter() - t0
             print(f"    Done in {elapsed:.1f}s")
@@ -383,13 +408,25 @@ def run_benchmark(
             try:
                 if method["type"] == "hnswlib":
                     results = run_hnswlib_method(
-                        method, base, q_vecs, gt, metric,
-                        k, n_repeats, n_warmup,
+                        method,
+                        base,
+                        q_vecs,
+                        gt,
+                        metric,
+                        k,
+                        n_repeats,
+                        n_warmup,
                     )
                 elif method["type"] in ("faiss_hnsw", "faiss_ivf"):
                     results = run_faiss_method(
-                        method, base, q_vecs, gt, metric,
-                        k, n_repeats, n_warmup,
+                        method,
+                        base,
+                        q_vecs,
+                        gt,
+                        metric,
+                        k,
+                        n_repeats,
+                        n_warmup,
                     )
                 else:
                     print(f"    Unknown reference type: {method['type']}")
@@ -412,10 +449,22 @@ def run_benchmark(
         # Also write summary CSV
         with open(out / "summary.csv", "w", newline="") as f:
             if all_results:
-                writer = csv.DictWriter(f, fieldnames=[
-                    "method", "params", "recall_at_10", "qps_median", "qps_min", "qps_max",
-                    "p50_ms", "p95_ms", "build_time_s", "n_base", "dataset",
-                ])
+                writer = csv.DictWriter(
+                    f,
+                    fieldnames=[
+                        "method",
+                        "params",
+                        "recall_at_10",
+                        "qps_median",
+                        "qps_min",
+                        "qps_max",
+                        "p50_ms",
+                        "p95_ms",
+                        "build_time_s",
+                        "n_base",
+                        "dataset",
+                    ],
+                )
                 writer.writeheader()
                 for r in all_results:
                     writer.writerow({k: r.get(k, "") for k in writer.fieldnames})

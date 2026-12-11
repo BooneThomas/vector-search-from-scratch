@@ -71,8 +71,9 @@ def main() -> None:
     for selection in ("simple", "heuristic"):
         print(f"\nBuilding HNSW ({selection}, M=16, ef_construction=100)...")
         t0 = time.perf_counter()
-        idx = HNSWIndex(dim=base.shape[1], metric="l2", M=16, ef_construction=100,
-                        selection=selection, seed=42)
+        idx = HNSWIndex(
+            dim=base.shape[1], metric="l2", M=16, ef_construction=100, selection=selection, seed=42
+        )
         idx.add(list(range(len(base))), base)
         build_time = time.perf_counter() - t0
         print(f"  Built in {build_time:.1f}s")
@@ -99,6 +100,7 @@ def main() -> None:
 
             # Measure recall
             from vecsearch.eval import recall_at_k
+
             ids_list, _ = idx.search_batch(queries[:n_queries], k, ef_search=ef)
             rec = recall_at_k(ids_list, gt[:n_queries], k)
             stats["recall_at_10"] = rec
@@ -119,9 +121,11 @@ def main() -> None:
         print(f"  Level distribution: {data['level_counts']}")
         for ef in [10, 20, 40, 80, 160]:
             stats = data[f"ef_{ef}"]
-            print(f"  ef={ef:3d}: recall={stats['recall_at_10']:.3f}  "
-                  f"p50={stats['p50_latency_ms']:.2f}ms  "
-                  f"p95={stats['p95_latency_ms']:.2f}ms")
+            print(
+                f"  ef={ef:3d}: recall={stats['recall_at_10']:.3f}  "
+                f"p50={stats['p50_latency_ms']:.2f}ms  "
+                f"p95={stats['p95_latency_ms']:.2f}ms"
+            )
 
     print(f"\nProfile saved to {out_dir / 'hnsw_profile.json'}")
 

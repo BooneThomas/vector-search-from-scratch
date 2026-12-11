@@ -40,3 +40,11 @@ weakness, acceptable for a teaching project.
   system, we would switch to append-only writes with periodic compaction.
 - The per-collection lock prevents concurrent writes to the same collection but does not
   block queries. Under heavy write load, this could cause contention.
+
+## When I Would Choose Differently
+
+If the service were a user-facing product, I would support all index types (Option B)
+and add an explicit `/train` endpoint or auto-train trigger for IVF. The O(n) save-on-write
+would need to become append-only or write-ahead logging. For concurrent access beyond
+a single process, I would use a proper database backend or at least a reader-writer lock
+instead of a mutex.
