@@ -404,3 +404,93 @@ The store would parse the filter into a predicate function and call filtered_sea
 The expansion factor (default 4–6) multiplies ef_search when post-filtering. Higher values
 give higher recall but lower QPS. At expansion=6, we get 0.993 recall at 10% selectivity.
 Increasing to 10 would improve recall but halve QPS.
+
+---
+
+## Phase X2: Product quantisation
+
+### Decisions at the Start
+- Use standard PQ with ADC search (ADR-013)
+- Sub-vector k-means uses L2 regardless of top-level metric
+- Use existing `kmeans_plus_plus_init` and `lloyd` from `kmeans.py`
+
+### What Was Built
+- `pq.py`: PQIndex with train, encode, add, search (ADC), persistence
+- 9 fixture tests (basics, recall vs flat, compression ratio, persistence)
+- Benchmark: 5000 vectors × 64-D, six configurations
+
+### How It Works (one concrete flow)
+1. `train(vectors)` splits each 64-D vector into 8 sub-vectors of 8-D each
+2. For each sub-space: run k-means with 256 centroids → one codebook
+3. `add(vectors)` encodes each vector: for each sub-space, find nearest centroid → 1 byte
+4. `search(query)` builds M×K distance tables (one sub-query vs all centroids), then sums
+   M table lookups per stored vector → approximate distance
+
+### Key Files
+- `src/vecsearch/pq.py` — PQIndex implementation
+- `tests/fixture/test_pq_fixture.py` — 9 tests
+- `bench/bench_pq.py` — benchmark script
+- `bench/results/pq/results.json` — results
+- `docs/decisions/ADR-013-product-quantisation.md`
+
+### Results
+
+| Config | Recall@10 | QPS | Compression | Build |
+|--------|-----------|-----|-------------|-------|
+| M=4, K=256 | 0.131 | 2534 | 15.0× | 5.3s |
+| M=8, K=256 | 0.302 | 2065 | 12.1× | 7.0s |
+| M=16, K=256 | 0.581 | 1469 | 8.8× | 9.9s |
+| M=32, K=256 | 0.862 | 920 | 5.7× | 20.3s |
+
+Key insight: more sub-vectors means higher recall (finer quantisation) but lower
+compression. M=32 gives 0.862 recall at 5.7× compression — still lossy, but combined
+with IVF or HNSW re-ranking this becomes practical.
+
+### Deviations From the Plan
+None — plan specified "compress vectors into codes; memory vs recall, measured; ADR."
+
+### Problems Met and Solutions
+- `train_kmeans()` has a different signature (`nlist`, `metric`) than expected → used
+  `kmeans_plus_plus_init` and `lloyd` directly for PQ sub-space training
+
+### Not Verified Here
+- PQ combined with IVF (IVF-PQ) or HNSW (re-ranking)
+- Real dataset benchmarks
+- OPQ (rotation-optimised PQ)
+
+### Found and NOT Removed
+(none)
+
+### How to Run / Test
+```bash
+uv run pytest tests/fixture/test_pq_fixture.py -v
+uv run python -I bench/bench_pq.py
+```
+
+### Owner Check — 5 Questions
+
+**1. Why is PQ recall so low compared to HNSW?**
+PQ is a compression method, not a search method. It replaces exact distances with
+approximate ones (quantisation error). M=8, K=256 on 64-D data means each sub-vector
+(8-D) is replaced by its nearest of 256 centroids — a lot of information is lost.
+In practice PQ is combined with IVF to narrow the search space first.
+
+**2. What does Asymmetric Distance Computation (ADC) buy over symmetric?**
+ADC keeps the query in full precision and only quantises the stored vectors. This halves
+the quantisation error compared to quantising both. The cost is M×K distance computations
+for the lookup table, but that is O(M×K) once per query vs O(n×M) for the scan.
+
+**3. Why does compression ratio improve with fewer centroids (K=64)?**
+K=64 means each code needs 6 bits instead of 8. While we still store one byte per code,
+the codebook is 4× smaller (64 × sub_dim instead of 256 × sub_dim). At 5000 vectors the
+codebook is a significant fraction of total memory.
+
+**4. How would you combine PQ with HNSW?**
+Build an HNSW graph as normal (using raw vectors), but store PQ codes instead of raw vectors.
+At query time, traverse the graph using ADC distances. This gives HNSW's search speed with
+PQ's memory savings. The graph structure compensates for PQ's lower recall.
+
+**5. What is the minimum dataset size for PQ to be worth it?**
+The codebooks use M × K × sub_dim × 4 bytes. For M=8, K=256, sub_dim=8: 65 KB. This
+overhead is amortised over n vectors. At n=1000, the overhead is 13% of raw data — marginal.
+At n=100,000, it is 0.05% — negligible. PQ is most valuable at n > 10K.

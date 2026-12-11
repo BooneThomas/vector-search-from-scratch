@@ -229,11 +229,70 @@ def load_ivf(path: Path) -> object:
     return idx
 
 
+def save_pq(index: object, path: Path) -> None:
+    """Save a PQIndex to a directory."""
+    from vecsearch.pq import PQIndex
+
+    assert isinstance(index, PQIndex)
+    path.mkdir(parents=True, exist_ok=True)
+
+    meta = {
+        "format_version": FORMAT_VERSION,
+        "index_type": "pq",
+        "metric": index.metric,
+        "dim": index.dim,
+        "n_subvectors": index.n_subvectors,
+        "n_centroids": index.n_centroids,
+        "seed": index.seed,
+        "ids": index._id_map.ids,
+        "count": len(index),
+        "trained": index._trained,
+    }
+    (path / "meta.json").write_text(json.dumps(meta, indent=2))
+    np.savez(
+        path / "arrays.npz",
+        codebooks=index.codebooks,
+        codes=index.codes,
+    )
+
+
+def load_pq(path: Path) -> object:
+    """Load a PQIndex from a directory."""
+    from vecsearch.pq import PQIndex
+
+    meta = json.loads((path / "meta.json").read_text())
+    if meta["format_version"] != FORMAT_VERSION:
+        raise ValueError(
+            f"Unsupported format version {meta['format_version']}, expected {FORMAT_VERSION}"
+        )
+    if meta["index_type"] != "pq":
+        raise ValueError(f"Expected pq index, got {meta['index_type']}")
+
+    arrays = np.load(path / "arrays.npz")
+
+    idx = PQIndex(
+        dim=meta["dim"],
+        metric=meta["metric"],
+        n_subvectors=meta["n_subvectors"],
+        n_centroids=meta["n_centroids"],
+        seed=meta["seed"],
+    )
+    idx.codebooks = arrays["codebooks"]
+    idx.codes = arrays["codes"]
+    idx._trained = meta["trained"]
+
+    for eid in meta["ids"]:
+        idx._id_map.add(eid)
+
+    return idx
+
+
 def save(index: object, path: Path) -> None:
     """Save any supported index type to a directory."""
     from vecsearch.flat import FlatIndex
     from vecsearch.hnsw import HNSWIndex
     from vecsearch.ivf import IVFIndex
+    from vecsearch.pq import PQIndex
 
     if isinstance(index, FlatIndex):
         save_flat(index, path)
@@ -241,6 +300,8 @@ def save(index: object, path: Path) -> None:
         save_hnsw(index, path)
     elif isinstance(index, IVFIndex):
         save_ivf(index, path)
+    elif isinstance(index, PQIndex):
+        save_pq(index, path)
     else:
         raise TypeError(f"Cannot save index of type {type(index).__name__}")
 
@@ -262,5 +323,7 @@ def load(path: Path) -> object:
         return load_hnsw(path)
     elif index_type == "ivf":
         return load_ivf(path)
+    elif index_type == "pq":
+        return load_pq(path)
     else:
         raise ValueError(f"Unknown index type: {index_type}")

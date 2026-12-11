@@ -1,0 +1,68 @@
+[
+  {
+    "config": "M=4,K=256",
+    "n_subvectors": 4,
+    "n_centroids": 256,
+    "recall_at_10": 0.131,
+    "qps": 2534.2,
+    "build_s": 5.31,
+    "pq_bytes": 85536,
+    "raw_bytes": 1280000,
+    "compression_ratio": 15.0
+  },
+  {
+    "config": "M=8,K=256",
+    "n_subvectors": 8,
+    "n_centroids": 256,
+    "recall_at_10": 0.302,
+    "qps": 2064.9,
+    "build_s": 7.02,
+    "pq_bytes": 105536,
+    "raw_bytes": 1280000,
+    "compression_ratio": 12.1
+  },
+  {
+    "config": "M=16,K=256",
+    "n_subvectors": 16,
+    "n_centroids": 256,
+    "recall_at_10": 0.5805,
+    "qps": 1469.1,
+    "build_s": 9.88,
+    "pq_bytes": 145536,
+    "raw_bytes": 1280000,
+    "compression_ratio": 8.8
+  },
+  {
+    "config": "M=32,K=256",
+    "n_subvectors": 32,
+    "n_centroids": 256,
+    "recall_at_10": 0.862,
+    "qps": 920.2,
+    "build_s": 20.31,
+    "pq_bytes": 225536,
+    "raw_bytes": 1280000,
+    "compression_ratio": 5.7
+  },
+  {
+    "config": "M=8,K=64",
+    "n_subvectors": 8,
+    "n_centroids": 64,
+    "recall_at_10": 0.167,
+    "qps": 2160.0,
+    "build_s": 0.83,
+    "pq_bytes": 56384,
+    "raw_bytes": 1280000,
+    "compression_ratio": 22.7
+  },
+  {
+    "config": "M=8,K=128",
+    "n_subvectors": 8,
+    "n_centroids": 128,
+    "recall_at_10": 0.2375,
+    "qps": 2107.8,
+    "build_s": 1.82,
+    "pq_bytes": 72768,
+    "raw_bytes": 1280000,
+    "compression_ratio": 17.6
+  }
+]

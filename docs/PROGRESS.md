@@ -85,6 +85,6 @@
 
 ## Phase X: Optional extensions
 - [x] X1 Filtered search (pre/post filtering, metadata store, ADR-012, benchmark)
-- [ ] X2 Product quantisation
+- [x] X2 Product quantisation (PQ with ADC, compression benchmarked, ADR-013)
 - [ ] X3 Semantic search demo
 - [ ] X4 Deletes

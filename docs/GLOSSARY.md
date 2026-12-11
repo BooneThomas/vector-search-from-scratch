@@ -103,6 +103,23 @@ hurt HNSW recall by disrupting graph connectivity.
 that don't match the filter. Preserves graph connectivity and recall but wastes computation
 on non-matching vectors.
 
+**Product Quantisation (PQ)** — A vector compression method that splits each D-dimensional
+vector into M sub-vectors, clusters each sub-space into K centroids using k-means, and
+encodes each sub-vector as the index of its nearest centroid. A vector becomes M bytes
+(when K=256) instead of D×4 bytes. In this project: `pq.py` with `PQIndex`.
+
+**ADC (Asymmetric Distance Computation)** — A PQ search strategy where the query vector
+is NOT quantised. Instead, distances from each query sub-vector to all K centroids are
+precomputed in a lookup table (M×K entries). The approximate distance to a stored vector
+is then the sum of M table lookups — fast and more accurate than symmetric DC.
+
+**Codebook** — The set of K centroids for one sub-space in PQ. There are M codebooks total,
+each of shape (K, sub_dim). Learned by k-means during training.
+
+**Compression ratio** — Raw vector bytes divided by compressed bytes. PQ with M=8, K=256
+on 64-D vectors gives 12× compression (256 bytes → 21 bytes per vector, including codebook
+amortisation).
+
 **Selectivity** — The fraction of vectors that pass a filter. 10% selectivity means only
 1 in 10 vectors match. Low selectivity favours pre-filtering (fewer distances), high
 selectivity makes the strategies converge.
