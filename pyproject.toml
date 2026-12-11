@@ -32,6 +32,9 @@ service = [
     "pydantic==2.10.3",
     "httpx==0.28.1",
 ]
+demo = [
+    "sentence-transformers>=3.0.0",
+]
 
 [project.scripts]
 vecsearch = "vecsearch.cli:main"

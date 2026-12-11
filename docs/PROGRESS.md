@@ -86,5 +86,5 @@
 ## Phase X: Optional extensions
 - [x] X1 Filtered search (pre/post filtering, metadata store, ADR-012, benchmark)
 - [x] X2 Product quantisation (PQ with ADC, compression benchmarked, ADR-013)
-- [ ] X3 Semantic search demo
+- [x] X3 Semantic search demo (30 sentences, all-MiniLM-L6-v2, standalone + service, ADR-014)
 - [ ] X4 Deletes

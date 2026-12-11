@@ -17,3 +17,4 @@ Decisions taken during the build that were not settled by the plan. The owner sh
 | 11 | Static site | Vanilla HTML/CSS/JS, inline SVG | React SPA or D3 | ADR-011 | Low |
 | 12 | Filtered search | Both pre and post, user-selectable | Only post-filter | ADR-012 | Low |
 | 13 | Product quantisation | PQ with ADC, configurable M and K | Scalar quantisation | ADR-013 | Low |
+| 14 | Semantic demo model | all-MiniLM-L6-v2 (Apache 2.0, 384-D) | mpnet-base-v2 | ADR-014 | Low |

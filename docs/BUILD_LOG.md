@@ -494,3 +494,89 @@ PQ's memory savings. The graph structure compensates for PQ's lower recall.
 The codebooks use M × K × sub_dim × 4 bytes. For M=8, K=256, sub_dim=8: 65 KB. This
 overhead is amortised over n vectors. At n=1000, the overhead is 13% of raw data — marginal.
 At n=100,000, it is 0.05% — negligible. PQ is most valuable at n > 10K.
+
+---
+
+## Phase X3: Semantic search demo
+
+### Decisions at the Start
+- Model: all-MiniLM-L6-v2 (Apache 2.0, 384-D, 80 MB) — ADR-014
+- Corpus: 30 original sentences covering tech, geography, science, NLP
+- Two modes: standalone (direct index) and service (REST API)
+
+### What Was Built
+- `scripts/semantic_demo.py`: embed 30 sentences + 5 queries, build HNSW index (angular),
+  run semantic search in standalone or service mode
+- Optional dependency `demo` in pyproject.toml for sentence-transformers
+
+### How It Works (one concrete flow)
+1. Load all-MiniLM-L6-v2 (downloads ~80 MB on first run)
+2. Embed 30 corpus sentences + 5 queries → 384-D normalised vectors
+3. Build HNSW index with angular metric (M=16, ef_construction=100)
+4. For each query, search top-3 and display with distances
+
+### Key Files
+- `scripts/semantic_demo.py` — the demo
+- `docs/decisions/ADR-014-semantic-demo.md`
+
+### Results
+
+```
+Query: "How do vector search engines work?"
+  1. [0.47] Vector databases store embeddings for similarity search.
+  2. [0.61] Information retrieval systems rank documents by relevance.
+  3. [0.64] An inverted index maps terms to the documents that contain them.
+
+Query: "What is the capital of France?"
+  1. [0.59] The Eiffel Tower is located in Paris, France.
+  2. [0.69] The Mediterranean Sea borders Europe, Africa, and Asia.
+  3. [0.75] Amsterdam has many canals and a rich cultural history.
+```
+
+Both standalone and service modes produce identical results. Embedding 35 texts
+takes ~4 seconds on this machine (CPU only).
+
+### Deviations From the Plan
+None.
+
+### Problems Met and Solutions
+None — sentence-transformers installed and ran without issues.
+
+### Not Verified Here
+- Large corpus performance (thousands of documents)
+- Incremental embedding (new documents added after initial index)
+- Quality comparison against other embedding models
+
+### Found and NOT Removed
+(none)
+
+### How to Run / Test
+```bash
+uv run python -I scripts/semantic_demo.py           # standalone
+uv run python -I scripts/semantic_demo.py --service  # via REST API
+```
+
+### Owner Check — 5 Questions
+
+**1. Why angular metric instead of L2 for text embeddings?**
+all-MiniLM-L6-v2 is trained for cosine similarity. We normalise embeddings at insert time
+so angular distance (1 - cosine) directly measures semantic dissimilarity. L2 on normalised
+vectors would work too (they are monotonically related) but angular is conventional.
+
+**2. How confident can we be in the results?**
+The top results are semantically relevant for all 5 queries. Distance 0.47 for the best
+match means cosine similarity of 0.53 — good but not perfect, which is expected for a
+small corpus where no document exactly matches the query.
+
+**3. What would change with a larger corpus?**
+More candidate matches → higher recall on specific topics. The HNSW index scales well
+(log-time queries). The main cost is the initial embedding (linear in corpus size).
+
+**4. Why not use a larger model?**
+all-mpnet-base-v2 (768-D) gives higher quality but takes 420 MB to download, 2× longer
+to embed, and needs 2× the index memory. For 30 sentences the quality difference is
+negligible.
+
+**5. Can this run without an internet connection?**
+Only after the first run. The model is cached in `~/.cache/huggingface/`. After that,
+the demo runs fully offline.
