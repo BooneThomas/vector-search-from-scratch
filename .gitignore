@@ -25,6 +25,9 @@ vecsearch-data/
 # Environment
 .env
 
+# Logs
+bench/*.log
+
 # OS
 .DS_Store
 Thumbs.db
