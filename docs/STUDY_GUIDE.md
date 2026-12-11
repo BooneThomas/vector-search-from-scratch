@@ -293,9 +293,10 @@ De bottleneck is de Python graph traversal, niet de afstandsberekening (die zit 
 Met Cython voor de inner loop zou de kloof veel kleiner worden. Ik heb bewust voor Python
 gekozen zodat de code leesbaar en verklaarbaar is."
 
-**Punt 2: Schaal beperkt tot 20k vectoren.**
-Zeg: "Het budget voor een benchmark op deze VM was 20 minuten. HNSW build op 20k duurt
-~345s (simple) en ~131s (heuristic). Extrapolatie naar 60k geeft ~30 min — buiten budget.
+**Punt 2: Fashion-MNIST beperkt tot 20k vectoren.**
+Zeg: "Het budget voor een benchmark op deze VM was 20 minuten. HNSW build op 20k
+Fashion-MNIST (784-D) duurt ~345s (simple). Extrapolatie naar 60k geeft ~30 min — buiten
+budget. GloVe-25 (25-D) draait wél op 100k vectoren, want lagere dimensie is sneller.
 De algoritmen zelf schalen naar miljoenen: HNSW is O(n log n) build, O(log n) query.
 De beperking is de hardware, niet het ontwerp."
 
