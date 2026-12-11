@@ -87,4 +87,4 @@ uv run uvicorn vecsearch.service.app:app   # start de API
 
 ## 7. Laatste commit
 
-Wordt ingevuld na de laatste push.
+Alles is gepusht naar `origin/main`. Zie `worklog/DONE` voor bevestiging.
