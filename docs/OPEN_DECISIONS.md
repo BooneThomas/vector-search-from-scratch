@@ -9,3 +9,5 @@ Decisions taken during the build that were not settled by the plan. The owner sh
 | 3 | Datasets and subsets | Fashion-MNIST full + GloVe first 100k | Both full | ADR-003 | Low (change subset size) |
 | 4 | Distance conventions | Squared L2 internally, sqrt on output; ties by index | True L2 everywhere | ADR-004 | Low |
 | 5 | HNSW data structures | Python lists + batched distances | CSR arrays from the start | ADR-005 | Medium (rewrite graph code) |
+| 6 | Neighbour selection | Both simple + heuristic, switchable | Only heuristic | ADR-006 | Low |
+| 9 | Persistence format | meta.json + arrays.npz per index | Pickle | ADR-009 | Medium |

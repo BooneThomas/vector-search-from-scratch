@@ -46,6 +46,16 @@ candidates are considered during insert (more = better graph, slower build).
 this project, M=16 means each node connects to at most 16 neighbours on upper layers
 and 32 on layer 0.
 
+**Neighbour selection heuristic** — HNSW Algorithm 4: instead of keeping the M closest
+candidates, it walks from closest to farthest and keeps a candidate only if it is closer
+to the query than to every already-kept neighbour. This promotes diversity — it avoids
+redundant connections to a cluster of nearby nodes and prefers connections that "reach"
+different parts of the space.
+
+**CSR (Compressed Sparse Row)** — A compact storage format for sparse graphs. Instead of
+a list of lists, CSR stores all targets in one flat array and uses an offsets array to mark
+where each node's neighbours start and end. Used in persist.py for saving HNSW links.
+
 **Small world** — A graph where most nodes can be reached from any other in a small number
 of hops. HNSW achieves this by combining long-range connections (upper layers) with
 dense local connections (layer 0).
