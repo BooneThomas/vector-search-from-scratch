@@ -82,7 +82,7 @@ class FlatIndex:
         """Load index from a directory."""
         from vecsearch.persist import load_flat
 
-        return load_flat(path)
+        return load_flat(path)  # type: ignore[return-value]
 
 
 def compute_ground_truth(

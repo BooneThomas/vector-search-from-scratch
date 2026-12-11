@@ -357,4 +357,4 @@ class HNSWIndex:
         """Load from directory (implemented in persist.py)."""
         from vecsearch.persist import load_hnsw
 
-        return load_hnsw(path)
+        return load_hnsw(path)  # type: ignore[return-value]
