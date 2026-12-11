@@ -132,3 +132,17 @@ tombstones degrade recall because search paths waste effort visiting dead nodes.
 **Compaction** — Rebuilding an index to physically remove tombstoned entries and reclaim
 memory. After compaction, the graph is as good as freshly built. Triggered when the
 tombstone ratio exceeds a threshold (e.g. 50%).
+
+**Recall–QPS curve** — A plot with recall@k on the x-axis and queries per second on the
+y-axis (log scale). Each point is one parameter setting (e.g. one ef_search value). The
+curve shows the tradeoff: increasing ef_search raises recall but lowers QPS. Used in
+`docs/BENCHMARK.md` and the showcase site to compare methods.
+
+**Pareto front** — The set of points on a recall–QPS curve where no other point is both
+faster and more accurate. In the benchmark plots, the Pareto-optimal configurations are
+the ones worth considering — everything else is dominated.
+
+**Warm-up queries** — Queries run before measurement begins, to fill CPU caches and
+trigger any lazy initialisation. In this project, 100 warm-up queries are discarded before
+the timed run. Without warm-up, the first queries would be slower (cold) and inflate
+p95 latency. See `eval.measure_queries()`.
