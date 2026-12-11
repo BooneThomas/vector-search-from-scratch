@@ -319,8 +319,12 @@ uitleggen *waarom* dat nodig is en *hoe* het werkt."
 | hnswlib QPS (ef=40) | 2.792 | idem |
 | Snelheidskloof Fashion-MNIST | 3-4× | idem |
 | Snelheidskloof GloVe-25 | ~10× | `bench/results/glove-25/results.json` |
-| HNSW build (heuristic, 20k) | 131s | idem |
-| HNSW build (simple, 20k) | 345s | idem |
+| GloVe-25 heuristic recall@10 (ef=40) | 0.957 | idem |
+| GloVe-25 heuristic QPS (ef=40) | 1.397 | idem |
+| GloVe-25 hnswlib QPS (ef=40) | 13.538 | idem |
+| HNSW build (heuristic, 20k FMNIST) | 131s | `bench/results/fashion-mnist/results.json` |
+| HNSW build (heuristic, 100k GloVe) | 290s | `bench/results/glove-25/results.json` |
+| HNSW build (simple, 20k) | 345s | `bench/results/fashion-mnist/results.json` |
 | IVF recall@10 (nprobe=8) | 0.966 | idem |
 | PQ compressie ratio | 5.7× | `bench/results/pq/results.json` |
 | PQ recall@10 | 0.862 | idem |
@@ -346,7 +350,7 @@ uv run python bench/run_benchmark.py --config bench/configs/quick.json
 ```
 Verwacht: resultaten voor flat, hnsw_simple, hnsw_heuristic, ivf op synthetische data.
 Zeg: "Dit is de CI-modus op synthetische data. De echte benchmark draait op Fashion-MNIST
-en GloVe en duurt ~15 minuten."
+(20k, 784-D) en GloVe-25 (100k, 25-D) en duurt ~30 minuten."
 
 ### Stap 3: Service starten (live demo)
 ```bash
