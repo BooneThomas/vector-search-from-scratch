@@ -6,7 +6,7 @@
 - [x] ruff, mypy, pytest config with markers and coverage threshold
 - [x] `src/vecsearch/__init__.py` with version; one placeholder test
 - [x] `.github/workflows/ci.yml` (pushed)
-- [ ] Owner: push `.github/workflows/pages.yml` similarly (Phase 9)
+- [x] Push `.github/workflows/pages.yml` (done during review pass)
 - [x] Doc templates: PROGRESS, BUILD_LOG, OPEN_DECISIONS, GLOSSARY, ADR-000-template
 - [x] `docs/ENVIRONMENT.md`
 - [x] ADR-001 language and stack; ADR-002 test strategy
