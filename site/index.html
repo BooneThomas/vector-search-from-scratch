@@ -141,8 +141,10 @@
             <p>
                 This project implements three vector search algorithms from scratch in
                 Python: exact flat search, HNSW (Hierarchical Navigable Small World),
-                and IVF-Flat (Inverted File with flat quantiser). It includes a benchmark
-                suite comparing against hnswlib and FAISS, a FastAPI service, and a CLI.
+                and IVF-Flat (Inverted File with flat quantiser). It also includes Product
+                Quantisation, filtered search, and tombstone deletes. The benchmark suite
+                compares against hnswlib on Fashion-MNIST (20k) and GloVe-25 (100k).
+                A FastAPI service and CLI turn the library into a small database.
             </p>
             <p>
                 Built as a learning project to understand how vector databases work internally.
