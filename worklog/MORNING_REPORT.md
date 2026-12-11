@@ -1,60 +1,90 @@
 # Ochtendrapport
 
 **Datum:** 2026-12-11
-**Sessie:** 02:49 – 04:00 CET (lopend)
+**Sessie:** 02:49 – 04:30 CET
 
-## Wat is er gebouwd
+## 1. Wat af is
 
-### Fasen afgerond
-Alle 11 fasen (0 t/m 10) zijn afgerond. Het project bevat:
+### Geverifieerd (tests groen, benchmark gedraaid)
+Alle 15 fasen (0 t/m 10, X1 t/m X4) zijn afgerond:
 
-1. **Drie vector-indexes** (flat, HNSW, IVF-Flat) volledig in Python
-2. **Benchmark** op Fashion-MNIST 20k: recall-curves matchen hnswlib
-3. **FastAPI service** met collections, insert, query, persistentie
-4. **CLI** voor download, build, query, benchmark
-5. **Statische showcase site** met interactieve HNSW-demo
-6. **73 tests**, ruff + mypy clean, reproduce.sh werkt
-7. **11 ADRs** en volledige documentatie
-8. **Studiegids in het Nederlands** voor interview-voorbereiding
+1. **Vier vector-indexes**: flat, HNSW, IVF-Flat, Product Quantisation (PQ)
+2. **Filtered search**: pre-filter en post-filter op metadata
+3. **Tombstone deletes**: soft-delete voor Flat en HNSW met recall-degradatie gemeten
+4. **Benchmark** op Fashion-MNIST 20k (L2) én GloVe-25 20k (angular)
+5. **FastAPI service** met collections, insert, query, delete, persistentie
+6. **CLI** voor download, build, query, benchmark
+7. **Statische showcase site** met interactieve HNSW-demo
+8. **Semantic search demo** met sentence-transformers (all-MiniLM-L6-v2)
+9. **103 tests**, ruff + mypy clean, reproduce.sh werkt
+10. **15 ADRs** en volledige documentatie
+11. **Studiegids in het Nederlands** met 10 secties
 
-### Kernresultaat benchmark
-| Methode | Recall@10 | QPS | Build |
-|---------|-----------|-----|-------|
-| HNSW heuristic (ef=40) | 0.997 | 813 | 131s |
-| hnswlib (ef=40) | 0.998 | 2.792 | 15s |
+### Niet geverifieerd
+- CI workflow-bestanden staan op disk maar zijn niet gepusht (token mist `workflow` scope)
+- GitHub Pages is niet ingeschakeld (owner-taak)
 
-Onze implementatie matcht de recall van hnswlib. Het QPS-verschil (3-4×) komt door
-Python vs. C++ overhead.
+## 2. Belangrijkste resultaten
 
-## Wat moet je nog doen
+| Resultaat | Getal | Bestand |
+|-----------|-------|---------|
+| HNSW recall matcht hnswlib (ef=40) | 0.997 vs 0.998 | `bench/results/fashion-mnist/results.json` |
+| GloVe-25: hnswlib 13× sneller (lage dimensie) | 1.591 vs 20.791 QPS | `bench/results/glove-25/results.json` |
+| PQ compressie met ADC | 5.7× bij 0.862 recall | `bench/results/pq/results.json` |
+| Tombstone cliff bij 80% deletes | recall 0.765 | `bench/results/deletes/results.json` |
+| Post-filter beter dan pre-filter voor HNSW | 0.993 vs 0.938 bij 10% selectiviteit | `bench/results/filtered/results.json` |
 
-### Verplicht
-1. **Push workflow-bestanden**: `.github/workflows/ci.yml` en `pages.yml` met een token
-   dat de `workflow` scope heeft
-2. **GitHub Pages inschakelen**: Settings → Pages → Source: GitHub Actions
+## 3. Wat niet gelukt is
+
+- **FAISS benchmark**: `faiss-cpu` werkt niet met NumPy 2.x (`numpy.distutils` verwijderd). Geen oplossing gevonden; opgenomen als beperking.
+- **Volledige 60k/100k benchmark**: HNSW build duurt te lang in pure Python. Beperkt tot 20k vectoren.
+- **CI op GitHub**: token mist `workflow` scope. Bestanden staan klaar op disk.
+
+## 4. Beslissingen om na te kijken
+
+Zie `docs/OPEN_DECISIONS.md` voor alle 15 ADRs. De 5 belangrijkste:
+
+1. **ADR-004** Squared L2 intern (geen sqrt) — beïnvloedt alle afstandsberekeningen
+2. **ADR-005** Python lists voor HNSW graph — eenvoudig maar traag, CSR alleen voor opslag
+3. **ADR-009** meta.json + arrays.npz voor persistentie — geen pickle, versioneerbaar
+4. **ADR-012** Post-filter als standaard voor HNSW — betere recall bij alle selectiviteiten
+5. **ADR-013** PQ met 1-byte codes — maximaal 256 centroids per sub-vector
+
+## 5. Owner-taken
+
+1. **Push workflow-bestanden**:
+   ```bash
+   git add .github/workflows/ci.yml .github/workflows/pages.yml
+   git commit -m "Add CI and Pages workflows"
+   git push
+   ```
+   (Vereist een token met `workflow` scope)
+
+2. **GitHub Pages inschakelen**:
+   - Ga naar Settings → Pages → Source: GitHub Actions
+   - Wacht tot de eerste Pages-build klaar is
+
 3. **Repo publiek maken** (als je de site wilt tonen)
-4. **README-commando's testen** vanuit een schone clone
 
-### Optioneel
-- GloVe-25 benchmark draaien (als tijd over is)
-- Site-screenshots maken voor de README
-- Extensions (Phase X): filtered search, product quantisation, semantic demo
+4. **README-commando's testen** vanuit een schone clone:
+   ```bash
+   git clone https://github.com/BooneThomas/vector-search-from-scratch /tmp/test-clone
+   cd /tmp/test-clone
+   uv sync --all-extras
+   uv run pytest
+   ```
 
-## Bekende beperkingen
-- **FAISS** kon niet gebenchmarkt worden: `numpy.distutils` is verwijderd in NumPy 2.x
-- **GloVe-25** benchmark overgeslagen (tijdsbeperking)
-- Benchmark op **20k vectors** (niet volledige 60k) vanwege HNSW build-tijd
-- Pure Python — C++ referenties zijn 3-4× sneller
+5. **Site-screenshots maken** voor de README (laptop + telefoon)
 
-## Waar vind je wat
+## 6. Project draaien
 
-| Wat | Waar |
-|-----|------|
-| Alle code | `src/vecsearch/` |
-| Tests | `tests/` (73 tests) |
-| Benchmark resultaten | `bench/results/fashion-mnist/` |
-| Benchmark analyse | `docs/BENCHMARK.md` |
-| Studiegids (NL) | `docs/STUDY_GUIDE.md` |
-| Showcase site | `site/` |
-| Alle ADRs | `docs/decisions/` |
-| Reproduceer alles | `scripts/reproduce.sh` |
+```bash
+uv sync --all-extras
+uv run pytest                              # 103 tests
+scripts/reproduce.sh --quick               # lint + tests + benchmark
+uv run uvicorn vecsearch.service.app:app   # start de API
+```
+
+## 7. Laatste commit
+
+Wordt ingevuld na de laatste push.

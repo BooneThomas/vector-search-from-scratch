@@ -1,7 +1,7 @@
 # Session Notes
 
-**Current phase:** Phase 10 — Final polish (nearly complete)
-**Last update:** 2026-12-11 04:00 CET
+**Current phase:** Wrap-up
+**Last update:** 2026-12-11 04:23 CET
 
 ## Completed phases
 - Phase 0: Setup ✓
@@ -10,18 +10,22 @@
 - Phase 3: HNSW core ✓
 - Phase 4: Heuristic selection + persistence ✓
 - Phase 5: k-means + IVF-Flat ✓
-- Phase 6: Benchmark ✓ (Fashion-MNIST 20k; GloVe skipped for time)
+- Phase 6: Benchmark ✓ (Fashion-MNIST 20k + GloVe-25 20k)
 - Phase 7: CLI + FastAPI service ✓
 - Phase 8: Hardening + reproduce.sh ✓
 - Phase 9: Showcase site ✓
 - Phase 10: README + Study Guide ✓
+- Phase X1: Filtered search ✓
+- Phase X2: Product quantisation ✓
+- Phase X3: Semantic search demo ✓
+- Phase X4: Tombstone deletes ✓
 
 ## Stats
-- 73 tests passing
-- 11 ADRs written
+- 103 tests passing
+- 15 ADRs written (ADR-001 through ADR-015)
 - ruff, mypy, pytest all clean
-- reproduce.sh --quick: 88 seconds
-- Benchmark: Fashion-MNIST 20k, 5 methods + hnswlib reference
+- reproduce.sh --quick: ~90 seconds
+- Benchmarks: Fashion-MNIST 20k (L2) + GloVe-25 20k (angular)
 
 ## Owner tasks remaining
 - Push .github/workflows/ci.yml and pages.yml (token needs workflow scope)
@@ -33,4 +37,3 @@
 
 ## Open problems
 - FAISS incompatible with NumPy 2.x (numpy.distutils removed)
-- GloVe-25 benchmark not run (time constraint)

@@ -1,12 +1,12 @@
 # Vector Search from Scratch
 
 Pure-Python implementations of **flat** (exact), **HNSW** (Hierarchical Navigable Small
-World) and **IVF-Flat** (Inverted File) indexes for approximate nearest neighbour search.
-Benchmarked against [hnswlib](https://github.com/nmslib/hnswlib) and
-[FAISS](https://github.com/facebookresearch/faiss) on real datasets.
+World), **IVF-Flat** (Inverted File) and **Product Quantisation** (PQ) indexes for
+approximate nearest neighbour search. Benchmarked against
+[hnswlib](https://github.com/nmslib/hnswlib) on real datasets (Fashion-MNIST and GloVe-25).
 
-Includes a **FastAPI service**, **CLI**, and a **static showcase site** with an interactive
-HNSW demo.
+Includes **filtered search** (pre/post-filter), **tombstone deletes**, a **FastAPI service**,
+**CLI**, **semantic search demo**, and a **static showcase site** with an interactive HNSW demo.
 
 ## Quick start
 
@@ -16,7 +16,7 @@ git clone https://github.com/BooneThomas/vector-search-from-scratch
 cd vector-search-from-scratch
 uv sync --all-extras
 
-# Run tests (73 tests, ~75 seconds)
+# Run tests (103 tests, ~80 seconds)
 uv run pytest
 
 # Download datasets
@@ -48,6 +48,17 @@ Inverted file index with flat quantisation:
 - `nlist = round(4 * sqrt(n))` clusters by default
 - `nprobe` controls the recall/speed tradeoff at query time
 
+### Product Quantisation (PQ)
+Vector compression via sub-vector clustering:
+- Splits each vector into M sub-vectors, encodes each as a byte via learned codebooks
+- Asymmetric Distance Computation (ADC): query stays in full precision
+- 5.7–23× compression ratio depending on configuration
+
+### Extensions
+- **Filtered search**: metadata-aware queries with pre-filter (mask before search) and
+  post-filter (over-fetch, then discard) strategies
+- **Tombstone deletes**: O(1) delete with graceful recall degradation (< 5% loss at 50% deletion)
+
 ## Benchmark highlights (Fashion-MNIST 20k, L2)
 
 | Method | Recall@10 | QPS | Build time |
@@ -58,6 +69,15 @@ Inverted file index with flat quantisation:
 | IVF (nprobe=8) | 0.966 | 407 | 202s |
 
 Our HNSW matches hnswlib's recall curve; hnswlib is 3–4× faster on QPS (C++ vs Python).
+
+### GloVe-25 (20k, angular)
+
+| Method | Recall@10 | QPS | Build time |
+|--------|-----------|-----|------------|
+| HNSW heuristic (ef=40) | 0.974 | 1,591 | 47s |
+| hnswlib (ef=40) | 0.974 | 20,791 | 1.6s |
+| IVF (nprobe=8) | 0.803 | 8,544 | 7.1s |
+
 Full results: [docs/BENCHMARK.md](docs/BENCHMARK.md).
 
 ## Service
@@ -97,6 +117,8 @@ src/vecsearch/
 ├── hnsw.py              # HNSW algorithms 1–5
 ├── kmeans.py            # k-means++ and Lloyd
 ├── ivf.py               # IVF-Flat (train, add, search)
+├── pq.py                # Product Quantisation with ADC search
+├── filtered.py          # pre/post-filter metadata search
 ├── persist.py           # save/load (meta.json + arrays.npz)
 ├── eval.py              # recall@k, QPS, latency, environment
 ├── datasets.py          # download, checksum, load, subset
@@ -116,7 +138,7 @@ docs/
 ├── BENCHMARK.md         # results, analysis, limitations
 ├── BUILD_LOG.md         # per-phase build documentation
 ├── STUDY_GUIDE.md       # interview preparation (Dutch)
-└── decisions/           # ADR-001 through ADR-011
+└── decisions/           # ADR-001 through ADR-015
 ```
 
 ## Reproduce
@@ -141,7 +163,7 @@ scripts/reproduce.sh
 - [BUILD_LOG.md](docs/BUILD_LOG.md) — per-phase build documentation
 - [STUDY_GUIDE.md](docs/STUDY_GUIDE.md) — interview preparation (Dutch)
 - [GLOSSARY.md](docs/GLOSSARY.md) — terms and definitions
-- [decisions/](docs/decisions/) — Architecture Decision Records (ADR-001–011)
+- [decisions/](docs/decisions/) — Architecture Decision Records (ADR-001–015)
 
 ## License
 

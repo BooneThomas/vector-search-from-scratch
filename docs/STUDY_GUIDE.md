@@ -155,7 +155,31 @@ A: (1) Cython voor de graph traversal loop — dat is de bottleneck. (2) CSR arr
 in het geheugen in plaats van Python lists. (3) Een streaming API voor de service (SSE).
 (4) Multi-threaded benchmark. (5) Meer datasets (SIFT, Deep1M).
 
-## 9. Kernbegrippen
+## 9. Extensies
+
+### Filtered search
+Twee strategieën voor metadata-filteren:
+- **Pre-filter**: sluit vectoren uit vóór de afstandsberekening (snel bij lage selectiviteit)
+- **Post-filter**: zoek met over-fetch, filter daarna (hogere recall voor HNSW)
+
+Bij HNSW verstoort pre-filteren de graph-connectiviteit: recall daalt van 0.993 naar 0.938
+bij 10% selectiviteit. Post-filter houdt recall > 0.99 bij alle selectiviteiten.
+
+### Product Quantisation (PQ)
+Comprimeert vectoren door ze op te splitsen in M sub-vectoren, elk gecodeerd als 1 byte
+via geleerde codebooks. ADC (Asymmetric Distance Computation) houdt de query in volledige
+precisie en zoekt via lookup-tabellen.
+
+Bij M=32, K=256 op 64-D data: 0.862 recall@10 bij 5.7× compressie. PQ alleen is te lossy
+voor hoge recall; in de praktijk gecombineerd met IVF of HNSW re-ranking.
+
+### Tombstone deletes
+Verwijderde vectoren worden gemarkeerd maar niet fysiek verwijderd. HNSW-links blijven
+intact (voor connectiviteit). Recall degradeert geleidelijk:
+- 50% verwijderd: recall 0.946 (slechts 2.2% verlies)
+- 80% verwijderd: recall 0.765 (klif — compactie nodig)
+
+## 10. Kernbegrippen
 
 | Term | Betekenis |
 |------|-----------|
