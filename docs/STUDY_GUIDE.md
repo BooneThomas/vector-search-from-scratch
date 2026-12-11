@@ -474,6 +474,11 @@ KERNGETALLEN (Fashion-MNIST 20k, 784-D, M=16, ef_construction=100)
   IVF nprobe=8:     recall 0.966, 407 QPS, build 202s
   Flat:             recall 1.000, 85 QPS
 
+SWEEP (10k Fashion-MNIST, 18 configs)
+  Heuristic M=8 bereikt 0.997 recall (simple M=8: 0.952)
+  Beste ≥0.99: heuristic M=16 ef_c=50 (1568 QPS, 37s build)
+  vs simple M=32 ef_c=100 (1318 QPS, 575s build) → 16× langzamer
+
 KERNGETALLEN (GloVe-25 100k, 25-D, angular)
   Heuristic ef=40:  recall 0.957, 1397 QPS, build 290s
   hnswlib ef=40:    recall 0.953, 13538 QPS, build 14s → ~10× sneller
