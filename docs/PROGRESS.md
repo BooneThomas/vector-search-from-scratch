@@ -59,11 +59,11 @@
 - [x] 20 service tests (contract tests for every route and error code, persistence test)
 - [x] 3 CLI tests
 
-## Phase 8: Hardening and reproducibility (≈30 min)
-- [ ] Review all inputs for error cases
-- [ ] key=value logging
-- [ ] `scripts/reproduce.sh`
-- [ ] Check pins; run CI commands locally
+## Phase 8: Hardening and reproducibility (≈30 min) ✓
+- [x] Error handling reviewed (dimension mismatch, NaN/Inf, empty index, unknown metric)
+- [x] key=value logging in service middleware
+- [x] `scripts/reproduce.sh` (quick: 88s, full: ~15 min)
+- [x] All pins verified; CI commands pass locally (ruff, mypy, pytest, benchmark)
 
 ## Phase 9: Showcase site for GitHub Pages (≈40 min)
 - [ ] Optional trace callback in `hnsw.search`

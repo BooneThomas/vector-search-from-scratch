@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import os
 import time
+import typing
 from pathlib import Path
 
 import numpy as np
@@ -32,15 +33,21 @@ store = Store(DATA_DIR)
 
 
 @app.middleware("http")
-async def log_requests(request: Request, call_next: object) -> Response:
+async def log_requests(
+    request: Request,
+    call_next: typing.Callable[[Request], typing.Awaitable[Response]],
+) -> Response:
     t0 = time.perf_counter()
-    response = await call_next(request)  # type: ignore[misc]
+    response = await call_next(request)
     duration_ms = (time.perf_counter() - t0) * 1000
     logger.info(
         "method=%s path=%s status=%d duration_ms=%.1f",
-        request.method, request.url.path, response.status_code, duration_ms,
+        request.method,
+        request.url.path,
+        response.status_code,
+        duration_ms,
     )
-    return response  # type: ignore[return-value]
+    return response
 
 
 @app.get("/health", response_model=HealthResponse)
@@ -57,10 +64,7 @@ def create_collection(req: CreateCollectionRequest) -> CollectionInfo:
     if req.index not in ("flat", "hnsw"):
         raise HTTPException(
             status_code=422,
-            detail=(
-                f"Index type '{req.index}' not supported. "
-                "Use 'flat' or 'hnsw'."
-            ),
+            detail=(f"Index type '{req.index}' not supported. " "Use 'flat' or 'hnsw'."),
         )
     try:
         col = store.create(req.name, req.dim, req.metric, req.index, req.params)
@@ -81,9 +85,7 @@ def get_collection(name: str) -> CollectionInfo:
     try:
         col = store.get(name)
     except KeyError as exc:
-        raise HTTPException(
-            status_code=404, detail=f"Collection '{name}' not found"
-        ) from exc
+        raise HTTPException(status_code=404, detail=f"Collection '{name}' not found") from exc
     return CollectionInfo(**col.info())
 
 
@@ -92,9 +94,7 @@ def delete_collection(name: str) -> None:
     try:
         store.delete(name)
     except KeyError as exc:
-        raise HTTPException(
-            status_code=404, detail=f"Collection '{name}' not found"
-        ) from exc
+        raise HTTPException(status_code=404, detail=f"Collection '{name}' not found") from exc
 
 
 @app.post("/collections/{name}/vectors", response_model=InsertResponse)
@@ -102,9 +102,7 @@ def insert_vectors(name: str, req: InsertRequest) -> InsertResponse:
     try:
         col = store.get(name)
     except KeyError as exc:
-        raise HTTPException(
-            status_code=404, detail=f"Collection '{name}' not found"
-        ) from exc
+        raise HTTPException(status_code=404, detail=f"Collection '{name}' not found") from exc
 
     ids = [item.id for item in req.items]
     vectors = np.array([item.vector for item in req.items], dtype=np.float32)
@@ -117,9 +115,7 @@ def insert_vectors(name: str, req: InsertRequest) -> InsertResponse:
         )
 
     if not np.all(np.isfinite(vectors)):
-        raise HTTPException(
-            status_code=422, detail="Vectors contain NaN or Inf values"
-        )
+        raise HTTPException(status_code=422, detail="Vectors contain NaN or Inf values")
 
     try:
         n = store.insert(name, ids, vectors, metadatas)
@@ -134,9 +130,7 @@ def query_collection(name: str, req: QueryRequest) -> QueryResponse:
     try:
         col = store.get(name)
     except KeyError as exc:
-        raise HTTPException(
-            status_code=404, detail=f"Collection '{name}' not found"
-        ) from exc
+        raise HTTPException(status_code=404, detail=f"Collection '{name}' not found") from exc
 
     vector = np.array(req.vector, dtype=np.float32)
     if vector.shape[0] != col.dim:

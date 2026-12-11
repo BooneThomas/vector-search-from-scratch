@@ -69,7 +69,8 @@ warn_unused_configs = true
 disallow_any_generics = false
 packages = ["vecsearch"]
 mypy_path = "src"
+exclude = ["bench/", "scripts/"]
 
 [[tool.mypy.overrides]]
-module = ["h5py", "hnswlib", "faiss", "matplotlib.*", "vecsearch.persist", "vecsearch.ivf"]
+module = ["h5py", "hnswlib", "faiss", "matplotlib.*", "vecsearch.persist", "vecsearch.ivf", "vecsearch.service.*"]
 ignore_missing_imports = true

@@ -70,14 +70,18 @@ def cmd_build(args: argparse.Namespace) -> int:
     print(f"Building {args.index} index on {len(base)} vectors (dim={dim}, metric={metric})...")
     t0 = time.perf_counter()
 
+    idx: FlatIndex | HNSWIndex | IVFIndex
     if args.index == "flat":
         idx = FlatIndex(dim=dim, metric=metric)
         idx.add(list(range(len(base))), base)
     elif args.index == "hnsw":
         idx = HNSWIndex(
-            dim=dim, metric=metric,
-            M=args.M, ef_construction=args.ef_construction,
-            selection=args.selection, seed=42,
+            dim=dim,
+            metric=metric,
+            M=args.M,
+            ef_construction=args.ef_construction,
+            selection=args.selection,
+            seed=42,
         )
         idx.add(list(range(len(base))), base)
     elif args.index == "ivf":
@@ -99,13 +103,15 @@ def cmd_build(args: argparse.Namespace) -> int:
 
 
 def cmd_query(args: argparse.Namespace) -> int:
+    from typing import Any
+
     from vecsearch.datasets import load, subset
     from vecsearch.distance import normalise
     from vecsearch.eval import recall_at_k
     from vecsearch.flat import compute_ground_truth
     from vecsearch.persist import load as load_index
 
-    idx = load_index(Path(args.index))
+    idx: Any = load_index(Path(args.index))
     ds_name = _resolve_dataset(args.dataset)
     data = load(ds_name, data_dir=Path(args.data_dir))
 
@@ -130,8 +136,10 @@ def cmd_query(args: argparse.Namespace) -> int:
     elapsed = time.perf_counter() - t0
 
     for i in range(min(5, len(ids_list))):
-        print(f"  Query {i}: top-{k} ids={ids_list[i][:5]}{'...' if k > 5 else ''} "
-              f"dists={[f'{d:.4f}' for d in dists_list[i][:5]]}")
+        print(
+            f"  Query {i}: top-{k} ids={ids_list[i][:5]}{'...' if k > 5 else ''} "
+            f"dists={[f'{d:.4f}' for d in dists_list[i][:5]]}"
+        )
 
     qps = len(queries) / elapsed if elapsed > 0 else 0
     print(f"\n{len(queries)} queries in {elapsed:.2f}s ({qps:.0f} QPS)")
@@ -139,8 +147,10 @@ def cmd_query(args: argparse.Namespace) -> int:
     if args.recall:
         print("Computing ground truth for recall...")
         gt, _ = compute_ground_truth(
-            data["train"][:len(data["train"])],
-            queries, k=k, metric=metric,
+            data["train"][: len(data["train"])],
+            queries,
+            k=k,
+            metric=metric,
         )
         rec = recall_at_k(ids_list, gt, k)
         print(f"Recall@{k}: {rec:.4f}")
@@ -149,8 +159,10 @@ def cmd_query(args: argparse.Namespace) -> int:
 
 
 def cmd_bench(args: argparse.Namespace) -> int:
-    from bench.run_benchmark import run_benchmark
-    run_benchmark(args.config, args.dataset)
+    import importlib
+
+    mod = importlib.import_module("bench.run_benchmark")
+    mod.run_benchmark(args.config, args.dataset)
     return 0
 
 

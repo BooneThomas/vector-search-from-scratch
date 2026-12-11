@@ -12,6 +12,7 @@ def test_cli_no_args() -> None:
 
 def test_cli_help() -> None:
     import pytest
+
     with pytest.raises(SystemExit) as exc:
         main(["--help"])
     assert exc.value.code == 0

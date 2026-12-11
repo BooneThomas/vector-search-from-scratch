@@ -73,14 +73,15 @@ class Store:
                 meta = json.loads(meta_path.read_text())
                 name = meta["name"]
                 col_dir = meta_path.parent
-                index = load_index(col_dir / "index")
+                loaded = load_index(col_dir / "index")
+                assert isinstance(loaded, FlatIndex | HNSWIndex)
                 col = Collection(
                     name=name,
                     dim=meta["dim"],
                     metric=meta["metric"],
                     index_type=meta["index"],
                     params=meta.get("params", {}),
-                    index=index,
+                    index=loaded,
                 )
                 # Load metadata
                 md_path = col_dir / "metadata.json"
@@ -132,6 +133,7 @@ class Store:
         col_dir = self.data_dir / name
         if col_dir.exists():
             import shutil
+
             shutil.rmtree(col_dir)
 
     def list_collections(self) -> list[dict[str, Any]]:
