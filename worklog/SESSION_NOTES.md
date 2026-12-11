@@ -1,7 +1,7 @@
 # Session Notes
 
 **Current phase:** Review Pass (complete, awaiting wrap-up at 11:30)
-**Last update:** 2026-12-11 05:10 CET
+**Last update:** 2026-12-11 06:15 CET
 
 ## Review Pass Progress
 
@@ -22,8 +22,15 @@
 - Added missing GLOSSARY terms (recall-QPS curve, Pareto front, warm-up queries)
 - Updated PROGRESS.md (stale entries about workflows not pushed, uv.lock)
 - Fixed export_site_data.py to handle non-benchmark result directories
+- Parameter sweep completed: 18 configs (M × ef_c × selection), 108 data points
+  - Best heuristic: M=16 ef_c=50 → 0.992 recall, 1,568 QPS, 37s build
+  - Best simple: M=32 ef_c=100 → 0.994 recall, 1,318 QPS, 575s build
+  - Heuristic achieves equivalent recall with 16× faster build
+- Added heuristic selection tests (2 new tests: drops redundant, simple keeps closest)
 - Clean clone verified: 105 tests, ruff, format, mypy all pass
-- Review pass audit written in BUILD_LOG (all criteria PASS except 2 documented PARTIALs)
+- reproduce.sh --quick verified: 167s, 105 passed
+- Updated test count from 103 to 105 across all docs
+- Review pass audit: all criteria PASS except FAISS (documented NumPy 2.x limitation)
 
 ### Still To Do
 - Wrap-up at 11:30 CET per BUILD_RULES.md §8
@@ -32,10 +39,10 @@
 - 105 tests passing
 - 15 ADRs (all with "When I Would Choose Differently" sections)
 - ruff, mypy, format all clean
-- reproduce.sh --quick: ~92 seconds
+- reproduce.sh --quick: ~167 seconds
 - BUILD_LOG: 15 phases with owner checks (5 questions each)
 - STUDY_GUIDE: 20 interview questions, pitch, exercises, cheat sheet
-- Benchmarks: Fashion-MNIST 20k (784-D) + GloVe-25 100k (25-D)
+- Benchmarks: Fashion-MNIST 20k (784-D) + GloVe-25 100k (25-D) + sweep (10k)
 
 ## Completed phases (from build session)
 - Phase 0-10: all complete
