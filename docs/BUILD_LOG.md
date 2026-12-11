@@ -345,10 +345,31 @@ Save/load round trip for HNSW:
   node A than to the query → skipped)
 - Round-trip save/load: identical search results for Flat and HNSW
 
+### Sweep Results (10k Fashion-MNIST, ef_search=40)
+
+| Selection | M | ef_c | Recall@10 | QPS | Build (s) |
+|-----------|---|------|-----------|-----|-----------|
+| simple | 8 | 50 | 0.952 | 838 | 53.9 |
+| simple | 16 | 50 | 0.994 | 962 | 167.5 |
+| simple | 32 | 50 | 1.000 | 708 | 510.2 |
+| heuristic | 8 | 50 | 0.997 | 960 | 47.8 |
+| heuristic | 16 | 50 | 0.998 | 741 | 36.7 |
+| heuristic | 32 | 50 | 0.998 | 987 | 45.7 |
+
+Best configs at recall ≥ 0.99: heuristic M=16 ef_c=50 ef_s=20 (0.992 recall, 1,568 QPS,
+37s build) vs simple M=32 ef_c=100 ef_s=20 (0.994 recall, 1,318 QPS, 575s build).
+Heuristic achieves equivalent recall with 16× faster build.
+
+Full results: `bench/results/sweeps/results.json` (108 data points, 18 configs × 6 ef_search values).
+
+```bash
+uv run python bench/run_sweep.py  # ~55 minutes
+```
+
 ### Deviations From the Plan
 | Planned | Actual | Why |
 |---------|--------|-----|
-| Small sweep (10k vectors) | Deferred to Phase 6 | Full benchmark covers the same ground with more methods |
+| Small sweep (10k vectors) | Completed during review pass | Full 18-config sweep (M × ef_c × selection) |
 
 ### Not Verified Here
 - IVF persistence (implemented in Phase 5)
@@ -361,9 +382,11 @@ Instead of keeping the M closest, it keeps candidates that are closer to the que
 any already-kept neighbour. This avoids redundant edges (e.g. two edges to the same cluster)
 and promotes long-range connections. Result: higher recall at the same M.
 
-**2. What did the benchmark show about heuristic vs simple (real numbers)?**
-Heuristic dominates at every ef value. At ef=40: 0.997 recall vs 0.965 (simple). Build time
-is 2.6× faster (131s vs 345s) because the sparser graph has fewer backtracking steps.
+**2. What did the sweep show about M and ef_construction (real numbers)?**
+On 10k Fashion-MNIST at ef_search=40: heuristic M=8 already reaches 0.997 recall (vs 0.952
+for simple M=8). To match that with simple selection you need M=32 (510s build vs 48s).
+Best heuristic config for ≥0.99 recall: M=16 ef_c=50, 1,568 QPS, 37s build. Best simple:
+M=32 ef_c=100, 1,318 QPS, 575s build — 16× slower to build for lower throughput.
 
 **3. Why are links stored as CSR on disk but as lists in memory?**
 Lists are readable and debuggable: `links[node][layer]` is a Python list of neighbour
@@ -1193,7 +1216,7 @@ Systematic audit of every acceptance criterion from the PROJECT_PLAN.
 |-----------|--------|----------|
 | Save/load round trip gives identical results | **PASS** | Tests verified |
 | Heuristic passes all Phase 3 tests | **PASS** | Tests passing |
-| Sweep results with environment block | **PARTIAL** | Sweep deferred to Phase 6; full benchmark covers it |
+| Sweep results with environment block | **PASS** | 108 results in bench/results/sweeps/results.json with environment block |
 
 ### Phase 5: k-means and IVF-Flat
 | Criterion | Result | Evidence |

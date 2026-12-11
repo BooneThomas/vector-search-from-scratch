@@ -35,7 +35,7 @@
 ## Phase 4: Heuristic selection, persistence, parameter sweeps (≈60 min) ✓
 - [x] `select_heuristic` (algorithm 4) as switchable rule; ADR-006
 - [x] `persist.py` for flat and HNSW; ADR-009
-- [ ] Small sweep on first 10,000 Fashion-MNIST vectors (deferred to Phase 6 benchmark)
+- [x] Small sweep on first 10,000 Fashion-MNIST vectors (completed during review pass: 18 configs, 108 results)
 
 ## Phase 5: k-means and IVF-Flat (≈45 min) ✓
 - [x] `kmeans.py` (k-means++, Lloyd, empty-cluster handling)
