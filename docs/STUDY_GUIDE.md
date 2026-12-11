@@ -466,12 +466,17 @@ HNSW FLOW
   Insert: level trekken → greedy descent → beam search per laag → links leggen
   Search: greedy descent (bovenste lagen) → beam search laag 0 → top k
 
-KERNGETALLEN (Fashion-MNIST 20k, M=16, ef_construction=100)
+KERNGETALLEN (Fashion-MNIST 20k, 784-D, M=16, ef_construction=100)
   Heuristic ef=40:  recall 0.997, 813 QPS, build 131s
   Simple ef=40:     recall 0.965, 818 QPS, build 345s
-  hnswlib ef=40:    recall 0.998, 2792 QPS, build 15s
+  hnswlib ef=40:    recall 0.998, 2792 QPS, build 15s  → 3-4× sneller
   IVF nprobe=8:     recall 0.966, 407 QPS, build 202s
   Flat:             recall 1.000, 85 QPS
+
+KERNGETALLEN (GloVe-25 100k, 25-D, angular)
+  Heuristic ef=40:  recall 0.957, 1397 QPS, build 290s
+  hnswlib ef=40:    recall 0.953, 13538 QPS, build 14s → ~10× sneller
+  IVF nprobe=8:     recall 0.805, 3074 QPS, build 111s
 
 EXTENSIES
   Filtered: post-filter > pre-filter voor HNSW (0.993 vs 0.938)
