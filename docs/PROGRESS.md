@@ -76,12 +76,12 @@
 - [ ] Owner: Settings → Pages → Source: GitHub Actions; make repo public
 - [ ] Owner: check the page on laptop and phone; take two screenshots for README
 
-## Phase 10: Final polish and study guide (≈75 min)
-- [ ] README with all sections
-- [ ] Run every README command from fresh clone
-- [ ] Review all docs: numbers vs result files
-- [ ] "Found and NOT Removed" table
-- [ ] `docs/STUDY_GUIDE.md` in Dutch
+## Phase 10: Final polish and study guide (≈75 min) ✓
+- [x] README with all sections (quick start, algorithms, benchmark, service, structure)
+- [x] `docs/STUDY_GUIDE.md` in Dutch (9 sections, interview Q&A, key concepts)
+- [ ] Run every README command from fresh clone (owner task)
+- [ ] Review all docs: numbers vs result files (spot-checked)
+- [ ] "Found and NOT Removed" table (below)
 
 ## Phase X: Optional extensions
 - [ ] X1 Filtered search

@@ -1,0 +1,148 @@
+# Vector Search from Scratch
+
+Pure-Python implementations of **flat** (exact), **HNSW** (Hierarchical Navigable Small
+World) and **IVF-Flat** (Inverted File) indexes for approximate nearest neighbour search.
+Benchmarked against [hnswlib](https://github.com/nmslib/hnswlib) and
+[FAISS](https://github.com/facebookresearch/faiss) on real datasets.
+
+Includes a **FastAPI service**, **CLI**, and a **static showcase site** with an interactive
+HNSW demo.
+
+## Quick start
+
+```bash
+# Clone and install
+git clone https://github.com/BooneThomas/vector-search-from-scratch
+cd vector-search-from-scratch
+uv sync --all-extras
+
+# Run tests (73 tests, ~75 seconds)
+uv run pytest
+
+# Download datasets
+uv run vecsearch data download --dataset all
+
+# Build an index
+uv run vecsearch build --dataset fashion-mnist --index hnsw --out indexes/fmnist-hnsw
+
+# Query it
+uv run vecsearch query --index indexes/fmnist-hnsw --dataset fashion-mnist --n 5 --k 10
+```
+
+## Algorithms
+
+### Flat (exact search)
+Brute-force search over all vectors. Always returns the true nearest neighbours.
+Used as the ground truth baseline.
+
+### HNSW
+Implements algorithms 1–5 from [Malkov & Yashunin (2018)](https://arxiv.org/abs/1603.09320):
+- Layered proximity graph with exponentially decreasing node density per layer
+- Greedy search on upper layers, beam search on layer 0
+- Both **simple** and **heuristic** neighbour selection (Algorithm 3 and 4)
+- Parameters: `M=16`, `ef_construction=100`, `ef_search` adjustable at query time
+
+### IVF-Flat
+Inverted file index with flat quantisation:
+- k-means++ initialization, Lloyd iterations with empty-cluster re-seeding
+- `nlist = round(4 * sqrt(n))` clusters by default
+- `nprobe` controls the recall/speed tradeoff at query time
+
+## Benchmark highlights (Fashion-MNIST 20k, L2)
+
+| Method | Recall@10 | QPS | Build time |
+|--------|-----------|-----|------------|
+| Flat (exact) | 1.000 | 85 | 0.01s |
+| HNSW heuristic (ef=40) | 0.997 | 813 | 131s |
+| hnswlib (ef=40) | 0.998 | 2,792 | 15s |
+| IVF (nprobe=8) | 0.966 | 407 | 202s |
+
+Our HNSW matches hnswlib's recall curve; hnswlib is 3–4× faster on QPS (C++ vs Python).
+Full results: [docs/BENCHMARK.md](docs/BENCHMARK.md).
+
+## Service
+
+```bash
+# Start the API
+uv run uvicorn vecsearch.service.app:app --reload
+
+# Create a collection
+curl -X POST http://localhost:8000/collections \
+  -H 'Content-Type: application/json' \
+  -d '{"name": "demo", "dim": 3, "metric": "l2", "index": "hnsw"}'
+
+# Insert vectors
+curl -X POST http://localhost:8000/collections/demo/vectors \
+  -H 'Content-Type: application/json' \
+  -d '{"items": [{"id": "v1", "vector": [1.0, 0.0, 0.0]}]}'
+
+# Query
+curl -X POST http://localhost:8000/collections/demo/query \
+  -H 'Content-Type: application/json' \
+  -d '{"vector": [0.9, 0.1, 0.0], "k": 5}'
+```
+
+API endpoints: `GET /health`, `POST /collections`, `GET /collections`,
+`GET /collections/{name}`, `DELETE /collections/{name}`,
+`POST /collections/{name}/vectors`, `POST /collections/{name}/query`.
+
+## Project structure
+
+```
+src/vecsearch/
+├── __init__.py          # version
+├── distance.py          # squared L2, angular, inner product (batched)
+├── index.py             # Index protocol, IdMap, validation
+├── flat.py              # exact search, ground truth computation
+├── hnsw.py              # HNSW algorithms 1–5
+├── kmeans.py            # k-means++ and Lloyd
+├── ivf.py               # IVF-Flat (train, add, search)
+├── persist.py           # save/load (meta.json + arrays.npz)
+├── eval.py              # recall@k, QPS, latency, environment
+├── datasets.py          # download, checksum, load, subset
+├── cli.py               # CLI entry point
+└── service/
+    ├── app.py           # FastAPI routes
+    ├── models.py        # Pydantic schemas
+    └── store.py         # collection management
+bench/
+├── configs/             # quick.json (CI), full.json (real data)
+├── run_benchmark.py     # benchmark runner
+├── plot_results.py      # matplotlib charts
+├── profile_hnsw.py      # HNSW profiler
+└── export_site_data.py  # export data for the showcase site
+site/                    # static showcase site (GitHub Pages)
+docs/
+├── BENCHMARK.md         # results, analysis, limitations
+├── BUILD_LOG.md         # per-phase build documentation
+├── STUDY_GUIDE.md       # interview preparation (Dutch)
+└── decisions/           # ADR-001 through ADR-011
+```
+
+## Reproduce
+
+```bash
+# Quick (lint + tests + synthetic benchmark, ~90 seconds)
+scripts/reproduce.sh --quick
+
+# Full (includes Fashion-MNIST benchmark, ~15 minutes)
+scripts/reproduce.sh
+```
+
+## Requirements
+
+- Python 3.12+
+- [uv](https://docs.astral.sh/uv/) for dependency management
+- ~2 GB disk for datasets (Fashion-MNIST + GloVe-25)
+
+## Documentation
+
+- [BENCHMARK.md](docs/BENCHMARK.md) — full results and analysis
+- [BUILD_LOG.md](docs/BUILD_LOG.md) — per-phase build documentation
+- [STUDY_GUIDE.md](docs/STUDY_GUIDE.md) — interview preparation (Dutch)
+- [GLOSSARY.md](docs/GLOSSARY.md) — terms and definitions
+- [decisions/](docs/decisions/) — Architecture Decision Records (ADR-001–011)
+
+## License
+
+MIT

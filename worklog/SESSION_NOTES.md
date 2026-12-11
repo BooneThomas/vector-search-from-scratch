@@ -1,17 +1,36 @@
 # Session Notes
 
-**Current phase:** Phase 0 — Setup and environment
-**Last update:** 2026-12-11 02:49 CET
+**Current phase:** Phase 10 — Final polish (nearly complete)
+**Last update:** 2026-12-11 04:00 CET
 
-## What just happened
-- Saved BUILD_RULES.md
-- Read PROJECT_PLAN.md completely
-- Checked clock: 02:49 CET (well before all cut lines)
-- Verified git identity: Thomas Boone
-- Verified git remote access works
+## Completed phases
+- Phase 0: Setup ✓
+- Phase 1: Data inspection ✓
+- Phase 2: Exact baseline + eval ✓
+- Phase 3: HNSW core ✓
+- Phase 4: Heuristic selection + persistence ✓
+- Phase 5: k-means + IVF-Flat ✓
+- Phase 6: Benchmark ✓ (Fashion-MNIST 20k; GloVe skipped for time)
+- Phase 7: CLI + FastAPI service ✓
+- Phase 8: Hardening + reproduce.sh ✓
+- Phase 9: Showcase site ✓
+- Phase 10: README + Study Guide ✓
 
-## Next step
-- Create PROGRESS.md, then start Phase 0 tasks (Python 3.12, venv, pyproject.toml)
+## Stats
+- 73 tests passing
+- 11 ADRs written
+- ruff, mypy, pytest all clean
+- reproduce.sh --quick: 88 seconds
+- Benchmark: Fashion-MNIST 20k, 5 methods + hnswlib reference
+
+## Owner tasks remaining
+- Push .github/workflows/ci.yml and pages.yml (token needs workflow scope)
+- Enable GitHub Pages (Settings → Pages → Source: GitHub Actions)
+- Make repo public
+- Run every README command from a fresh clone
+- Review study guide
+- Take site screenshots for README
 
 ## Open problems
-- None yet
+- FAISS incompatible with NumPy 2.x (numpy.distutils removed)
+- GloVe-25 benchmark not run (time constraint)
